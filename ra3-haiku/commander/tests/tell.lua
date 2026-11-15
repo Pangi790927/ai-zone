@@ -1,0 +1,1 @@
+tell("Haiku: testing the line to the player. A long line follows, to see it break: the fighters hold a rally point by the Command Center and will engage whatever comes within five hundred units of it.")

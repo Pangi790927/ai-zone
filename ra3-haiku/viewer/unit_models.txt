@@ -1,0 +1,477 @@
+# The models of Zero Hour's units, seen from above, for the viewer's map. unit_models.h says how
+# this file is read; the viewer reads it again whenever it is saved. A part's places are in the
+# unit's own frame: x from -1 at the rear to 1 at the front, y from -1 at the right side to 1 at
+# the left; radii and widths are in the y unit. Of the models that match a type, the first one
+# in this file is taken. The humvee and the truck follow Pangi's sketches on the tablet; the
+# rest are invented. 15-11-2026
+
+colour america   198 172 112    # desert sand
+colour china     176 62 52      # red
+colour gla       170 146 98     # dusty tan
+colour civilian  150 156 164
+colour olive     96 118 70
+colour tire      26 26 28
+colour track     58 54 48
+colour steel     118 122 128
+colour gun       36 38 42
+colour glass     128 182 214
+colour white     238 238 232
+colour black     16 16 18
+colour yellow    232 190 58
+colour orange    236 122 38
+colour redcross  208 40 40
+colour blue      72 116 198
+colour toxin     124 206 64
+colour wood      152 112 72
+colour skin      226 188 152
+colour cloth     84 96 70
+
+# ---- the officers of the mod (mod/Data/INI/Object/ZZ_AiZoneUnits.ini) ------------------------
+# A squad leader is a man in a suit and a lieutenant rides an SUV; a yellow ring and a yellow
+# star set them apart from the civilians they look like in the game. 15-11-2026
+
+model squad_leader
+match AiZoneSquadLeader
+scale 0.4
+ring   0.00 0.00 1.50 0.22 yellow
+poly  -0.40 -0.92  0.24 -0.92  0.46 -0.46  0.46  0.46  0.24  0.92 -0.40  0.92 black
+rect   0.22 -0.20  0.46  0.20 white
+circle 0.04 0.00 0.42 skin
+rect  -0.62 -0.50 -0.36  0.50 team
+
+model lieutenant
+match AiZoneLieutenant
+rect  -0.72  0.80 -0.34  1.20 tire
+rect   0.34  0.80  0.72  1.20 tire
+rect  -0.72 -1.20 -0.34 -0.80 tire
+rect   0.34 -1.20  0.72 -0.80 tire
+rect  -1.00 -0.86  1.00  0.86 black
+rect   0.40 -0.66  0.62  0.66 glass
+rect  -0.84 -0.66 -0.68  0.66 glass
+rect  -0.56 -0.66  0.30  0.66 team
+poly  -0.13  0.44 -0.43 -0.22  0.17 -0.22 yellow
+poly  -0.13 -0.44  0.17  0.22 -0.43  0.22 yellow
+
+# The soldiers stand first: "Tank" is in a Tank Hunter's name too, and a soldier must not
+# be taken for a tank. The car stands near the end for the same reason: "Car" is in Cargo
+# Plane and in Carpet Bomber. 15-11-2026
+
+# ---- infantry: shoulders, a head, and what the soldier carries --------------------------------
+# The game keeps a circle 14 units across around a soldier, as wide as a humvee; his body is drawn
+# at 0.4 of it, about the width of a man beside the game's cars. 15-11-2026
+
+model hero
+scale 0.4
+match ColonelBurton BlackLotus JarmenKell
+poly  -0.40 -0.92  0.24 -0.92  0.46 -0.46  0.46  0.46  0.24  0.92 -0.40  0.92 black
+circle 0.04 0.00 0.44 skin
+poly   0.04  0.36 -0.10  0.08  0.18  0.08 yellow
+poly   0.04 -0.36  0.18 -0.08 -0.10 -0.08 yellow
+line   0.22 -0.58  1.20 -0.40 0.16 gun
+rect  -0.62 -0.50 -0.36  0.50 team
+
+model sniper
+scale 0.4
+match Pathfinder
+poly  -0.40 -0.92  0.24 -0.92  0.46 -0.46  0.46  0.46  0.24  0.92 -0.40  0.92 olive
+circle 0.04 0.00 0.42 olive
+line   0.10 -0.52  1.60 -0.40 0.12 gun
+circle 0.62 -0.47 0.13 glass
+rect  -0.62 -0.50 -0.36  0.50 team
+
+model rocket_soldier
+scale 0.4
+match MissileDefender TankHunter TunnelDefender Stinger
+poly  -0.40 -0.92  0.24 -0.92  0.46 -0.46  0.46  0.46  0.24  0.92 -0.40  0.92 cloth
+circle 0.04 0.00 0.42 side
+line  -0.70 -0.62  1.00 -0.62 0.34 olive
+rect   0.84 -0.84  1.10 -0.40 gun
+rect  -0.62  0.00 -0.36  0.60 team
+
+model hacker
+scale 0.4
+match Hacker
+poly  -0.40 -0.92  0.24 -0.92  0.46 -0.46  0.46  0.46  0.24  0.92 -0.40  0.92 cloth
+circle 0.04 0.00 0.42 side
+rect   0.50 -0.46  1.04  0.46 steel
+rect   0.60 -0.36  0.94  0.36 blue
+rect  -0.62 -0.50 -0.36  0.50 team
+
+model worker
+scale 0.4
+match Worker
+poly  -0.40 -0.92  0.24 -0.92  0.46 -0.46  0.46  0.46  0.24  0.92 -0.40  0.92 wood
+circle 0.04 0.00 0.42 yellow
+line   0.20 -0.60  1.00 -0.60 0.12 wood
+line   1.00 -0.92  1.00 -0.28 0.16 steel
+rect  -0.62 -0.50 -0.36  0.50 team
+
+model bomber_soldier
+scale 0.4
+match Terrorist Saboteur Hijacker
+poly  -0.40 -0.92  0.24 -0.92  0.46 -0.46  0.46  0.46  0.24  0.92 -0.40  0.92 cloth
+circle 0.04 0.00 0.42 side
+circle 0.60 0.00 0.30 black
+line   0.60 0.00 0.92 0.26 0.10 orange
+rect  -0.62 -0.50 -0.36  0.50 team
+
+model mob
+scale 0.4
+match AngryMob
+circle  0.30  0.50 0.40 skin
+circle  0.30 -0.50 0.40 skin
+circle -0.40  0.00 0.40 skin
+circle  0.30  0.50 0.20 side
+circle  0.30 -0.50 0.20 side
+circle -0.40  0.00 0.20 team
+
+model unarmed
+scale 0.4
+match Pilot Officer Agent SecretService SecretPolice BiohazardTech
+poly  -0.40 -0.92  0.24 -0.92  0.46 -0.46  0.46  0.46  0.24  0.92 -0.40  0.92 blue
+circle 0.04 0.00 0.42 skin
+rect  -0.62 -0.50 -0.36  0.50 team
+
+model soldier
+scale 0.4
+match Infantry
+kind I
+poly  -0.40 -0.92  0.24 -0.92  0.46 -0.46  0.46  0.46  0.24  0.92 -0.40  0.92 cloth
+circle 0.04 0.00 0.42 side
+line   0.20 -0.58  1.20 -0.40 0.16 gun
+rect  -0.62 -0.50 -0.36  0.50 team
+
+# ---- wheeled vehicles ---------------------------------------------------------------------
+
+model humvee
+match Humvee
+rect  -0.72  0.80 -0.30  1.22 tire
+rect   0.30  0.80  0.72  1.22 tire
+rect  -0.72 -1.22 -0.30 -0.80 tire
+rect   0.30 -1.22  0.72 -0.80 tire
+rect  -1.00 -0.85  1.00  0.85 side
+rect  -0.96  0.42 -0.62  0.81 olive
+rect  -0.96 -0.81 -0.62 -0.42 olive
+rect   0.62 -0.81  0.96 -0.42 olive
+rect   0.62  0.42  0.96  0.81 olive
+rect   0.36 -0.58  0.56  0.58 glass
+rect  -0.40 -0.50  0.28  0.50 team
+circle -0.06 0.00 0.24 gun
+line  -0.06 0.00 0.92 0.00 0.16 gun
+
+model truck
+match SupplyTruck POWTruck CargoTruck
+rect  -0.80  0.78 -0.48  1.16 tire
+rect  -0.40  0.78 -0.08  1.16 tire
+rect   0.44  0.78  0.76  1.16 tire
+rect  -0.80 -1.16 -0.48 -0.78 tire
+rect  -0.40 -1.16 -0.08 -0.78 tire
+rect   0.44 -1.16  0.76 -0.78 tire
+rect  -1.00 -0.82  1.00  0.82 side
+rect  -0.94 -0.70  0.14  0.70 wood
+line  -0.58 -0.70 -0.58  0.70 0.07 black
+line  -0.22 -0.70 -0.22  0.70 0.07 black
+line  -0.94 -0.24  0.14 -0.24 0.07 black
+line  -0.94  0.24  0.14  0.24 0.07 black
+rect   0.26 -0.66  0.86  0.66 team
+rect   0.70 -0.56  0.86  0.56 glass
+
+model technical
+match Technical
+rect  -0.74  0.76 -0.36  1.16 tire
+rect   0.36  0.76  0.74  1.16 tire
+rect  -0.74 -1.16 -0.36 -0.76 tire
+rect   0.36 -1.16  0.74 -0.76 tire
+rect  -1.00 -0.80  1.00  0.80 side
+rect  -0.92 -0.66 -0.04  0.66 wood
+rect   0.06 -0.62  0.60  0.62 team
+rect   0.46 -0.54  0.60  0.54 glass
+circle -0.48 0.00 0.22 gun
+line  -0.48 0.00 0.30 0.00 0.14 gun
+
+model quad_cannon
+match QuadCannon
+rect  -0.74  0.76 -0.36  1.16 tire
+rect   0.36  0.76  0.74  1.16 tire
+rect  -0.74 -1.16 -0.36 -0.76 tire
+rect   0.36 -1.16  0.74 -0.76 tire
+rect  -1.00 -0.80  1.00  0.80 side
+rect   0.40 -0.60  0.84  0.60 team
+rect  -0.70 -0.52  0.10  0.52 steel
+line  -0.30  0.36  0.70  0.36 0.11 gun
+line  -0.30  0.12  0.70  0.12 0.11 gun
+line  -0.30 -0.12  0.70 -0.12 0.11 gun
+line  -0.30 -0.36  0.70 -0.36 0.11 gun
+
+model rocket_buggy
+match RocketBuggy
+rect  -0.80  0.70 -0.40  1.20 tire
+rect   0.40  0.70  0.80  1.20 tire
+rect  -0.80 -1.20 -0.40 -0.70 tire
+rect   0.40 -1.20  0.80 -0.70 tire
+poly  -1.00 -0.60  0.60 -0.60  1.00 -0.25  1.00  0.25  0.60  0.60 -1.00  0.60 side
+rect  -0.20 -0.34  0.30  0.34 team
+rect  -0.92 -0.52 -0.30  0.52 steel
+circle -0.76  0.30 0.12 orange
+circle -0.76  0.00 0.12 orange
+circle -0.76 -0.30 0.12 orange
+circle -0.46  0.30 0.12 orange
+circle -0.46  0.00 0.12 orange
+circle -0.46 -0.30 0.12 orange
+
+model bomb_truck
+match BombTruck
+rect  -0.78  0.78 -0.42  1.16 tire
+rect   0.42  0.78  0.78  1.16 tire
+rect  -0.78 -1.16 -0.42 -0.78 tire
+rect   0.42 -1.16  0.78 -0.78 tire
+rect  -1.00 -0.82  1.00  0.82 side
+rect   0.30 -0.66  0.86  0.66 team
+rect   0.70 -0.56  0.86  0.56 glass
+circle -0.62  0.36 0.26 orange
+circle -0.62 -0.36 0.26 orange
+circle -0.10  0.36 0.26 orange
+circle -0.10 -0.36 0.26 orange
+line  -0.62 0.36 -0.10 -0.36 0.07 black
+
+model toxin_truck
+match ToxinTruck
+rect  -0.78  0.74 -0.30  1.20 tire
+rect   0.46  0.80  0.78  1.14 tire
+rect  -0.78 -1.20 -0.30 -0.74 tire
+rect   0.46 -1.14  0.78 -0.80 tire
+rect  -1.00 -0.76  1.00  0.76 side
+rect   0.24 -0.56  0.78  0.56 team
+circle -0.44 0.00 0.62 toxin
+circle -0.44 0.00 0.22 black
+line   0.20 0.00 1.05 0.00 0.14 toxin
+
+model radar_van
+match RadarVan ListeningOutpost
+rect  -0.76  0.78 -0.40  1.16 tire
+rect   0.40  0.78  0.76  1.16 tire
+rect  -0.76 -1.16 -0.40 -0.78 tire
+rect   0.40 -1.16  0.76 -0.78 tire
+rect  -1.00 -0.82  1.00  0.82 side
+rect   0.56 -0.60  0.88  0.60 glass
+circle -0.24 0.00 0.58 steel
+ring  -0.24 0.00 0.36 0.10 team
+circle -0.24 0.00 0.12 gun
+
+model ambulance
+match Medic Ambulance
+rect  -0.76  0.78 -0.40  1.16 tire
+rect   0.40  0.78  0.76  1.16 tire
+rect  -0.76 -1.16 -0.40 -0.78 tire
+rect   0.40 -1.16  0.76 -0.78 tire
+rect  -1.00 -0.82  1.00  0.82 white
+rect   0.62 -0.60  0.90  0.60 glass
+rect  -0.50 -0.16  0.30  0.16 redcross
+rect  -0.26 -0.52  0.06  0.52 redcross
+rect  -0.98 -0.82 -0.84  0.82 team
+
+model apc
+match TroopCrawler BattleBus
+rect  -0.84  0.80 -0.56  1.14 tire
+rect  -0.40  0.80 -0.12  1.14 tire
+rect   0.12  0.80  0.40  1.14 tire
+rect   0.56  0.80  0.84  1.14 tire
+rect  -0.84 -1.14 -0.56 -0.80 tire
+rect  -0.40 -1.14 -0.12 -0.80 tire
+rect   0.12 -1.14  0.40 -0.80 tire
+rect   0.56 -1.14  0.84 -0.80 tire
+poly  -1.00 -0.84  0.78 -0.84  1.00 -0.50  1.00  0.50  0.78  0.84 -1.00  0.84 side
+rect   0.62 -0.50  0.84  0.50 glass
+rect  -0.80 -0.56  0.40  0.56 team
+circle -0.50  0.00 0.20 gun
+circle  0.00  0.00 0.20 gun
+
+model combat_bike
+match CombatBike
+rect  -1.00 -0.30 -0.50  0.30 tire
+rect   0.50 -0.30  1.00  0.30 tire
+rect  -0.60 -0.24  0.60  0.24 side
+circle -0.05 0.00 0.42 team
+line   0.40 -0.80 0.40 0.80 0.14 gun
+
+model dozer
+match Dozer
+rect  -0.90  0.56  0.62  1.00 track
+rect  -0.90 -1.00  0.62 -0.56 track
+rect  -0.82 -0.62  0.56  0.62 yellow
+rect  -0.52 -0.44  0.12  0.44 team
+rect  -0.02 -0.36  0.12  0.36 glass
+line   0.56  0.50  0.86  0.50 0.12 gun
+line   0.56 -0.50  0.86 -0.50 0.12 gun
+rect   0.84 -1.12  1.02  1.12 steel
+
+# ---- tracked vehicles ---------------------------------------------------------------------
+
+model tank_overlord
+match Overlord
+rect  -1.00  0.56  1.00  1.00 track
+rect  -1.00 -1.00  1.00 -0.56 track
+rect  -0.94 -0.66  0.94  0.66 side
+poly  -0.66 -0.56  0.30 -0.56  0.52 -0.30  0.52  0.30  0.30  0.56 -0.66  0.56 team
+line   0.40  0.22  1.30  0.22 0.17 gun
+line   0.40 -0.22  1.30 -0.22 0.17 gun
+circle -0.34 0.00 0.18 gun
+
+model tank_gattling
+match Gattling
+rect  -1.00  0.56  1.00  1.00 track
+rect  -1.00 -1.00  1.00 -0.56 track
+rect  -0.92 -0.64  0.92  0.64 side
+circle -0.06 0.00 0.52 team
+line  -0.06  0.26  0.98  0.26 0.24 gun
+line  -0.06 -0.26  0.98 -0.26 0.24 gun
+ring   0.98  0.26 0.14 0.07 steel
+ring   0.98 -0.26 0.14 0.07 steel
+
+model tank_dragon
+match Dragon
+rect  -1.00  0.56  1.00  1.00 track
+rect  -1.00 -1.00  1.00 -0.56 track
+rect  -0.92 -0.64  0.92  0.64 side
+circle  0.00 0.00 0.50 team
+line   0.00 0.00 0.86 0.00 0.26 gun
+circle  1.02 0.00 0.24 orange
+circle -0.56  0.26 0.20 orange
+circle -0.56 -0.26 0.20 orange
+
+model tank_ecm
+match ECM Microwave
+rect  -1.00  0.56  1.00  1.00 track
+rect  -1.00 -1.00  1.00 -0.56 track
+rect  -0.92 -0.64  0.92  0.64 side
+circle -0.10 0.00 0.56 steel
+ring  -0.10 0.00 0.40 0.10 team
+ring  -0.10 0.00 0.20 0.08 blue
+line  -0.10 0.00 0.90 0.00 0.10 gun
+
+model tank_avenger
+match Avenger
+rect  -1.00  0.56  1.00  1.00 track
+rect  -1.00 -1.00  1.00 -0.56 track
+rect  -0.92 -0.64  0.92  0.64 side
+rect  -0.40 -0.50  0.30  0.50 team
+line   0.10  0.34  0.96  0.34 0.14 blue
+line   0.10 -0.34  0.96 -0.34 0.14 blue
+circle -0.50 0.00 0.20 gun
+
+model tank
+match Tank
+rect  -1.00  0.56  1.00  1.00 track
+rect  -1.00 -1.00  1.00 -0.56 track
+rect  -0.92 -0.64  0.92  0.64 side
+poly  -0.52 -0.46  0.14 -0.46  0.36 -0.24  0.36  0.24  0.14  0.46 -0.52  0.46 team
+line   0.30 0.00 1.24 0.00 0.16 gun
+circle -0.20 0.00 0.16 gun
+
+# ---- artillery ----------------------------------------------------------------------------
+
+model missile_launcher
+match Tomahawk ScudLauncher
+rect  -0.84  0.80 -0.56  1.14 tire
+rect  -0.14  0.80  0.14  1.14 tire
+rect   0.56  0.80  0.84  1.14 tire
+rect  -0.84 -1.14 -0.56 -0.80 tire
+rect  -0.14 -1.14  0.14 -0.80 tire
+rect   0.56 -1.14  0.84 -0.80 tire
+rect  -1.00 -0.82  1.00  0.82 side
+rect   0.56 -0.60  0.90  0.60 team
+rect  -0.92 -0.44  0.40  0.44 steel
+rect  -0.84 -0.22  0.16  0.22 white
+poly   0.16 -0.22  0.46  0.00  0.16  0.22 redcross
+
+model cannon
+match InfernoCannon NukeLauncher NukeCannon
+rect  -1.00  0.56  0.90  1.00 track
+rect  -1.00 -1.00  0.90 -0.56 track
+rect  -0.92 -0.64  0.84  0.64 side
+rect  -0.80 -0.48 -0.10  0.48 team
+line  -0.40 0.00 1.40 0.00 0.26 gun
+rect   1.30 -0.24  1.48  0.24 steel
+
+# ---- aircraft -----------------------------------------------------------------------------
+
+# The game's footprint of a helicopter is long and thin (a Chinook 40 by 12, a Comanche 40 by
+# 6), so the body fills it and the rotors, sized by the length, reach far outside. 15-11-2026
+
+model helicopter_twin
+match Chinook Helix
+poly  -1.00 -0.70  0.72 -0.70  1.00 -0.30  1.00  0.30  0.72  0.70 -1.00  0.70 side
+rect   0.66 -0.46  0.90  0.46 glass
+rect  -0.30 -0.70  0.20  0.70 team
+rotor  0.56 0.00 0.52 3 black
+rotor -0.56 0.00 0.52 3 black
+
+model helicopter
+match Comanche
+poly  -0.10 -1.00  0.66 -1.00  1.00 -0.30  1.00  0.30  0.66  1.00 -0.10  1.00 side
+rect  -1.00 -0.34 -0.10  0.34 side
+rect  -1.00 -1.60 -0.88  1.60 team
+rect   0.50 -0.70  0.80  0.70 glass
+rotor  0.20 0.00 0.80 4 black
+rotor -0.94 1.60 0.14 2 black
+
+model drone
+match Drone
+line  -0.70 -0.70  0.70  0.70 0.16 steel
+line  -0.70  0.70  0.70 -0.70 0.16 steel
+ring  -0.70 -0.70 0.36 0.10 gun
+ring   0.70  0.70 0.36 0.10 gun
+ring  -0.70  0.70 0.36 0.10 gun
+ring   0.70 -0.70 0.36 0.10 gun
+circle 0.00 0.00 0.40 team
+
+model bomber
+match B52 B3 CargoPlane CarpetBomber Spectre
+poly   1.00  0.00  0.40  0.16 -0.90  0.14 -1.00  0.00 -0.90 -0.14  0.40 -0.16 side
+poly   0.30  0.14  0.00  1.00 -0.34  1.00 -0.20  0.14 team
+poly   0.30 -0.14 -0.20 -0.14 -0.34 -1.00  0.00 -1.00 team
+poly  -0.70  0.12 -0.84  0.44 -1.00  0.44 -0.94  0.12 side
+poly  -0.70 -0.12 -0.94 -0.12 -1.00 -0.44 -0.84 -0.44 side
+circle 0.04  0.52 0.11 gun
+circle 0.04 -0.52 0.11 gun
+rect   0.62 -0.08  0.82  0.08 glass
+
+model jet
+match Jet
+kind A
+poly   1.00  0.00  0.30  0.20 -0.80  0.16 -0.80 -0.16  0.30 -0.20 side
+poly   0.20  0.18 -0.56  1.50 -0.78  1.50 -0.56  0.16 team
+poly   0.20 -0.18 -0.56 -0.16 -0.78 -1.50 -0.56 -1.50 team
+poly  -0.66  0.14 -0.94  0.46 -1.02  0.46 -0.92  0.14 side
+poly  -0.66 -0.14 -0.92 -0.14 -1.02 -0.46 -0.94 -0.46 side
+poly   0.66  0.00  0.44  0.10  0.24  0.00  0.44 -0.10 glass
+rect  -1.00 -0.10 -0.80  0.10 orange
+
+# ---- what is left -------------------------------------------------------------------------
+
+model crate
+kind C
+rect  -1.00 -1.00  1.00  1.00 wood
+line  -1.00 -1.00  1.00  1.00 0.14 black
+line  -1.00  1.00  1.00 -1.00 0.14 black
+
+model car
+match Car
+rect  -0.66  0.80 -0.34  1.10 tire
+rect   0.34  0.80  0.66  1.10 tire
+rect  -0.66 -1.10 -0.34 -0.80 tire
+rect   0.34 -1.10  0.66 -0.80 tire
+poly -1 -0.70 -0.84 -0.86 0.80 -0.86 1 -0.64 1 0.64 0.80 0.86 -0.84 0.86 -1 0.70 civilian
+rect  -0.46 -0.62  0.34  0.62 glass
+rect  -0.30 -0.62  0.16  0.62 white
+
+model vehicle
+match Vehicle
+kind V
+rect  -0.72  0.78 -0.36  1.14 tire
+rect   0.36  0.78  0.72  1.14 tire
+rect  -0.72 -1.14 -0.36 -0.78 tire
+rect   0.36 -1.14  0.72 -0.78 tire
+rect  -1.00 -0.82  1.00  0.82 side
+rect   0.44 -0.58  0.66  0.58 glass
+rect  -0.50 -0.50  0.30  0.50 team

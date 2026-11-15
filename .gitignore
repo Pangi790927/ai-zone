@@ -1,0 +1,8 @@
+# The reference clone of leafOfTree/WindowTabs, a repository of its own. 15-11-2026
+windows_tabs/WindowTabs/
+
+# Build output and run logs of ra3-haiku. 15-11-2026
+ra3-haiku/viewer/build/
+ra3-haiku/mod/build/
+ra3-haiku/commander/logs/
+__pycache__/
