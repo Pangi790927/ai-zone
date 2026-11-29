@@ -1,0 +1,3 @@
+./run should start the program, run with some options for tests maybe
+structurally we keep this layout (with subdirs per element, for example in src/map/<map.c's> or src/debuging, etc.) and we keep the README's small, this readme is the entry point pointed by claude and it it'self should point to all the other readmes
+Again, readmes, mandated to be kept clean

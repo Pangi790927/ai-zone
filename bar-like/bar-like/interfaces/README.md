@@ -1,0 +1,1 @@
+This dir holds interfaces that will be used across objects, hence they need to be known to the rest of the project, this way we can communicate in between features with those interfaces, accessible or not to the lua side
