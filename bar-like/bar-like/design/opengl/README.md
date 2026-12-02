@@ -45,10 +45,13 @@ bindings (`glDisable`, `glEnable`, `glBindBuffer`, `glBindVertexArray`, `glBindT
 `glUseProgram`, `glActiveTexture`), and right after them the old style: vertices given one by one,
 the matrix stack, and saved state. After stage 3 a late frame replays about 165 items and leaves
 none out; over a run about 100 draws are left out, for stippled lines and for a kind of vertex
-arrays. A late frame takes about 15 ms in Recoil's step and 30 ms in the frame of bar-like, of which
-3 are the replay and 27 the wait for the card, with the checking layer of Vulkan off; a test run
-keeps it on and pays about 12 ms more. The layer holds 279 MB of pixels at a late frame, and 946 MB
-at its peak while a match loads.
+arrays. A late frame of a calm match takes about 11 ms at 1280x720, with the checking layer of
+Vulkan off: 7 ms in Recoil's turn, of which 2 are spent inside the functions of the layer, 1.6 ms in
+the replay and 0.8 ms to hand the frame to the card. The card needs about 10 ms for such a frame, in
+40 render passes, and draws it while Recoil makes its next turn. A frame of a fight of some 110
+units takes about 25 ms: 17 ms in Recoil's turn, 4 of them in the layer, and 6 ms in the replay of
+about 710 draws. A test run keeps the checking layer on and pays for it in the replay. The layer
+holds 279 MB of pixels at a late frame, and 946 MB at its peak while a match loads.
 
 ## Where the seam is
 
@@ -217,6 +220,21 @@ translate.
 - 02-12-2026: The tests on a match run in directories of their own and start on BAR's default
   settings. A test that needs a part of BAR's interface names it and fails by name when it is not
   there.
+- 02-12-2026: A frame is handed to the card and not waited for. The card draws it while Recoil makes
+  its next turn, and the next frame waits for it before it records anything; a frame that a test
+  saves is waited for at once. Nothing touches the card between two frames: the layer only records
+  while Recoil runs.
+- 02-12-2026: A buffer of indices keeps the lowest and the highest index of each run of indices a
+  draw read from it, until the buffer is written. Before, every draw read all its indices again,
+  which took two fifths of Recoil's turn in a fight.
+- 02-12-2026: The vertices gathered for a draw from the arrays of the old style are kept, under
+  everything they were read from, and a draw that reads the same bytes the same way gets them again.
+  At most about a million vertices are kept.
+- 02-12-2026: The arrays of one draw that lie in one buffer, a vertex after the other, share one
+  version of its bytes, where each array had a copy of its own. The draws of one call that makes
+  several draws share what the first of them read of the state.
+- 02-12-2026: No option was added for the frame rate, and no draw or feature was taken away.
+  `./run.sh --bench` is the measure: the same 300 steps of the same match in every run.
 - 01-12-2026: Fresh agents do the work, one run after another; the notes and the code carry the
   state between them.
 - 01-12-2026: The stages are not split further. All that is left after stage 2c fits in two stages,
@@ -236,8 +254,27 @@ translate.
   on the code of before the fix too.
 - A dark mark with spikes lies around the commander in the first seconds of a match and fades. Which
   part of BAR draws it is not known.
-- On this machine a match shows about 13 frames a second with BAR's settings and 28 with its lowest.
-  Nothing was tuned for speed yet.
+- On this machine, on battery and in a hidden window of 1280x720, a fight of some 110 units shows
+  about 39 frames a second with BAR's settings, where it showed 12, and 58 with its lowest, where it
+  showed 20; a calm match shows about 90, where it showed 28. At 1920x1200 the fight shows 31 and
+  the calm match 41. The visible window was not measured after the change.
+- Recoil's turn and the replay share one thread, so a frame takes the sum of the two. On two threads
+  it would take the longer of them, about 19 ms in place of 25 in a fight. It needs Recoil stepped
+  on a thread of its own, the bridge read between steps, and the pixels of textures kept unchanged
+  once a recorded frame holds them.
+- At 1920x1200 the card is the limit in a calm scene: the replay cannot record the next frame while
+  the card draws the last, because both use one command buffer and one set of shared buffers.
+- BAR's setting for waiting for the screen is not served: the SDL stand-in drops the wish. The
+  visible window always waits for the screen, and the tests never do.
+- BAR smooths its picture of what the player sees by the count of drawn frames, so the shade of the
+  unseen ground differs by a few levels of 255 with the frame rate.
+- Some tests count frames where the game counts time, and the camera of a match rests at a slightly
+  different place in every run. Three checks failed for it now and then once the frames came faster,
+  and were mended: one looked in a single frame for work Recoil does once in several frames, one
+  read a single pixel on which a line of the grid may lie, and one read the ground so near a line
+  that the lighter rim BAR's sharpening leaves beside it was caught. Others of the kind may remain.
+- One line of `data/recoil/bench_busy.txt` is 501 columns wide: it is one value of the start script,
+  the list of commands that give the units.
 - While a match loads, about 15 seconds, the window shows nothing and does not answer. Recoil can
   load on a thread of its own, which passed one trial; the frame of bar-like would have to hold
   Recoil's lock while it takes the recorded frames.
@@ -315,3 +352,9 @@ translate.
   that named none. The beam is BAR's own lamp. The ground got a surface, the drawer got Recoil's
   deferred pass, the map got its fog and the ground Recoil's fog. The suites take 9, 124 and 427
   seconds.
+- 02-12-2026: The frame rate was raised about threefold without taking a draw away. A bench was
+  written first. It showed that two fifths of Recoil's turn in a fight went into reading all indices
+  of every draw again, and that the processor and the card waited for each other. The indices'
+  ranges are kept, the frame is no longer waited for, and old-style vertices and versions of buffers
+  are shared. The saved frames of the layer's own tests are equal byte for byte before and after.
+  The suites take 9, 123 and 383 seconds.

@@ -154,6 +154,13 @@ bool gl_assemble(GLenum mode, GLenum polygon_mode, bool flat, const vertices_t &
     }
     if (!is_filled_mode(mode) || (polygon_mode != GL_FILL && polygon_mode != GL_LINE))
         return false;
+    /* A list of filled triangles that are not shaded flat is the list the renderer draws:
+    its whole triangles are taken as they come. 02-12-2026 */
+    if (mode == GL_TRIANGLES && polygon_mode == GL_FILL && !flat) {
+        out->insert(out->end(), in.begin(), in.begin() + in.size() / 3 * 3);
+        *topology = GL_FRAME_TRIANGLES;
+        return true;
+    }
     const bool outline = polygon_mode == GL_LINE;
     assemble_filled(mode, outline, in, flat, out);
     *topology = outline ? GL_FRAME_LINES : GL_FRAME_TRIANGLES;

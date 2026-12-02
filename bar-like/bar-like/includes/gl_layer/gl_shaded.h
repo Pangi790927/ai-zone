@@ -30,18 +30,23 @@ std::shared_ptr<gl_frame_bytes_t> gl_bytes_new(const void *data, size_t size);
  * gl_buffer_span answers a run of bytes of a buffer as they are now, inside a version that
  * will not change. The version the buffer handed out last is answered again while the run
  * lies in it and the buffer holds the same bytes there; otherwise a new one is made, of the
- * run alone for a large buffer that is written between its draws, and of the whole buffer
- * otherwise. 01-12-2026
+ * run and some bytes around it for a large buffer that is written between its draws, and of
+ * the whole buffer otherwise. 02-12-2026
  *
  * @param buffer  The buffer, or null.
  * @param begin   Where the run begins in the buffer.
  * @param size    How many bytes it has.
  * @param step    The run begins a multiple of this many bytes into its version.
+ * @param around  How many bytes before and after the run a version made of the run takes
+ *                along, where the buffer has them. A caller that asks for several runs
+ *                which overlap, as the arrays of one draw do when they share their
+ *                vertices, names the most they lie apart, and they then share one version.
  *
  * @return The run; its version is null when there is no buffer or the run does not lie in
  *         it.
  */
-gl_frame_span_t gl_buffer_span(gl_buffer_t *buffer, size_t begin, size_t size, size_t step);
+gl_frame_span_t gl_buffer_span(gl_buffer_t *buffer, size_t begin, size_t size, size_t step,
+        size_t around = 0);
 
 /**
  * gl_store_t is what the layer knows of the buffer that the renderer keeps on the card for
@@ -360,6 +365,16 @@ gl_frame_drop_t gl_vertices_read(const gl_glsl_program_t &translation,
  * @return False when the arrays cannot be read; the vertices are then not to be used.
  */
 bool gl_vertices_gather(const gl_draw_call_t &call, std::vector<gl_frame_vertex_t> *vertices);
+
+/**
+ * gl_vertices_gathered answers the vertices of a draw from the arrays of the old style, as
+ * gl_vertices_gather reads them. It keeps what it read, and reads nothing for a draw that
+ * reads the same bytes the same way as an earlier one. 02-12-2026
+ *
+ * @return The vertices, which stay as they are until the next call, or nullptr when the
+ *         arrays cannot be read.
+ */
+const std::vector<gl_frame_vertex_t> *gl_vertices_gathered(const gl_draw_call_t &call);
 
 /**
  * gl_indices_read reads the indices of a draw as whole numbers of 32 bits, from the buffer of

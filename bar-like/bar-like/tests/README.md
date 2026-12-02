@@ -11,6 +11,7 @@ between frames, so a test run does not disturb the desktop, and everything a tes
 ./run.sh --test camera     # runs only the tests whose file name contains "camera"
 ./run.sh --test-bar         # runs every test of bar/, each on a match of Beyond All Reason
 ./run.sh --test-gl          # runs gl/ and then bar/, in the program with the OpenGL layer
+./run.sh --bench            # measures the frames of the matches of bench/; it is no test
 ```
 
 A test of `bar/` runs in a directory of its own under `../build/`, whose settings `run.sh` forgets
@@ -59,6 +60,15 @@ exits with 1 when a test failed.
 |                     | one shade, and the lamp of the commander lights the ground before it.      |
 | `bar/far.lua`       | It checks that a unit keeps its colour seen from afar, and that the ground |
 |                     | and a unit are faded by the formula of Recoil's fog.                       |
+| `bench/calm.lua`    | It is not a test: `./run.sh --bench` runs it to measure the frames of a    |
+|                     | calm match, two commanders on the flat map seen from afar.                 |
+| `bench/busy.lua`    | It is not a test: `./run.sh --bench` runs it to measure the frames of a    |
+|                     | fight of some 110 units seen from near. Its start script is                |
+|                     | `../data/recoil/bench_busy.txt`.                                           |
+| `bench_match.lua`   | It is not a test: it times every frame over a fixed number of steps of a   |
+|                     | match, on the graphics preset and the size of the window that the          |
+|                     | environment names, and prints the frames a second, the mean of each part   |
+|                     | of a frame and the costliest OpenGL functions.                             |
 | `bar_view.lua`      | It is not a test: it brings Recoil's camera to a place and reads patches   |
 |                     | of a saved frame for the tests of `bar/`.                                  |
 | `bar_sight.lua`     | It is not a test: it holds the checks of the fog lines, the mirrored       |

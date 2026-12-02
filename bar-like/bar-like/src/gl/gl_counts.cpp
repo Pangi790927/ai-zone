@@ -42,6 +42,11 @@ std::vector<uint64_t> nanos_at_frame_end(GL_CALL_COUNT, 0);
 std::vector<uint64_t> last_frame_nanos(GL_CALL_COUNT, 0);
 uint64_t frames_ended = 0;
 
+/* The counts and the nanoseconds when the stretch that gl_layer_times_mark begins was
+begun. 02-12-2026 */
+std::vector<uint64_t> counts_at_mark(GL_CALL_COUNT, 0);
+std::vector<uint64_t> nanos_at_mark(GL_CALL_COUNT, 0);
+
 /* How many functions the table of the time lists. 01-12-2026 */
 const size_t TIME_ROWS = 25;
 
@@ -138,6 +143,27 @@ void gl_layer_frame_end() {
 
 uint64_t gl_layer_frame_nanos() {
     return std::accumulate(last_frame_nanos.begin(), last_frame_nanos.end(), uint64_t(0));
+}
+
+void gl_layer_times_mark() {
+    counts_at_mark = read_counts(gl_call_counts);
+    nanos_at_mark = read_counts(gl_call_nanos);
+}
+
+std::vector<gl_layer_call_time_t> gl_layer_times_since_mark(size_t most) {
+    const std::vector<uint64_t> counts = read_counts(gl_call_counts);
+    const std::vector<uint64_t> nanos = read_counts(gl_call_nanos);
+    std::vector<gl_layer_call_time_t> times;
+    for (int id = 0; id < GL_CALL_COUNT; id++) {
+        if (nanos[id] > nanos_at_mark[id])
+            times.push_back({gl_fn_infos[id].name, counts[id] - counts_at_mark[id],
+                    nanos[id] - nanos_at_mark[id]});
+    }
+    std::stable_sort(times.begin(), times.end(), [](const auto &a, const auto &b) {
+        return a.nanos > b.nanos;
+    });
+    times.resize(std::min(most, times.size()));
+    return times;
 }
 
 int gl_layer_write_counts() {

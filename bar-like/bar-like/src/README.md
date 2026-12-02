@@ -12,8 +12,8 @@ features below are what C++ adds for Lua to use.
 |----------------|---------------------------------------------------------------------------------|
 | `main.cpp`     | The entry point registers the features, parses the config and runs the Lua main |
 |                | on the coroutine pool.                                                          |
-| `app/`         | It reads the command line, hides the window for a test, and gives Lua the time  |
-|                | and the yield between frames.                                                   |
+| `app/`         | It reads the command line, hides the window for a test, and gives Lua the time, |
+|                | a variable of the environment and the yield between frames.                     |
 | `input/`       | It gives Lua the mouse, the cursor mode and the window's size and close         |
 |                | request. It keeps the events the window received, or a test's scripted ones,    |
 |                | hands them to RecoilEngine, and serves on the window what Recoil asks of it.    |
@@ -39,9 +39,11 @@ features below are what C++ adds for Lua to use.
 |                | Recoil reaches, a model of the OpenGL state that answers what is asked, the     |
 |                | record of the draws, clearings and copies of every frame, old-style or with a   |
 |                | shader program, aimed at the window or at a texture, with the contents of       |
-|                | buffers as they stood, and the count and the time of every call. It also stands |
-|                | in for all of SDL but sound, and holds the scenes the tests draw. It is linked  |
-|                | only into `build/bar-like-gl`; `gl_absent.cpp` stands in for it elsewhere. See  |
+|                | buffers as they stood, and the count and the time of every call. It keeps what  |
+|                | runs of indices fetch and the vertices gathered from old-style arrays, so that  |
+|                | a draw that repeats reads nothing again. It also stands in for all of SDL but   |
+|                | sound, and holds the scenes the tests draw. It is linked only into              |
+|                | `build/bar-like-gl`; `gl_absent.cpp` stands in for it elsewhere. See            |
 |                | `../design/opengl/README.md`.                                                   |
 | `gl_glsl/`     | It translates the GLSL of an OpenGL program to SPIR-V with glslang and tells    |
 |                | what the program reads. It knows neither the state of OpenGL nor Vulkan.        |

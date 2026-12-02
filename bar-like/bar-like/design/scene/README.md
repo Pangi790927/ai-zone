@@ -86,6 +86,8 @@ included, and the camera is Recoil's; closing the window leaves. See `../opengl/
   frames, as the multiplayer target needs.
 - 29-11-2026: Every shape is drawn from one small vertex buffer with a matrix and a tint as push
   constants, one draw per troop. It is simple and enough for a few dozen troops.
+- 02-12-2026: A frame is handed to the card and not waited for; the next frame waits for it before
+  it records anything, and a frame that is saved is waited for at once.
 
 ## History
 

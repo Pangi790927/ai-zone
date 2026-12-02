@@ -66,15 +66,24 @@ local function ground_light(game, picture, x, z)
     return sum / 9
 end
 
---- Answers the lightness of the ground at the places a ring of a radius around a unit has
---- every 15 degrees, for the places that can be looked at, with the angle of each.
---- 02-12-2026
+--- Answers the middle of the cell of the grid a coordinate lies in. 02-12-2026
+local function cell_middle(at)
+    return math.floor(at / CELL) * CELL + CELL / 2
+end
+
+--- Answers the lightness of the ground around a unit, with the angle of each place, for the
+--- places that can be looked at. The places are those a ring of a radius around the unit
+--- has every 15 degrees, each moved to the middle of the cell of the grid it lies in, which
+--- is at most 46 world units away. There the lines of the grid are as far as they can be:
+--- the game sharpens its picture, which leaves a lighter rim beside a dark line, and seen
+--- from high up that rim reaches several world units. 02-12-2026
 local function ring_light(game, picture, unit, radius)
     local lights = {}
     for turn = 0, 23 do
         local angle = turn * math.pi / 12
-        local light = ground_light(game, picture, unit.x + radius * math.cos(angle),
-                unit.z + radius * math.sin(angle))
+        local light = ground_light(game, picture,
+                cell_middle(unit.x + radius * math.cos(angle)),
+                cell_middle(unit.z + radius * math.sin(angle)))
         if light then
             lights[#lights + 1] = {degrees = turn * 15, light = light}
         end

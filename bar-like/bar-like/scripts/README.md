@@ -32,4 +32,5 @@ This directory holds the Lua scripts, which carry the high level logic of the ga
 | `render.lua`     | It draws a frame: the ground with its grid, the boxes the world asks for and  |
 |                  | the selection rectangle. With the OpenGL layer the scene goes into a picture  |
 |                  | of its own, OpenGL's recorded frames are replayed, and the picture of         |
-|                  | OpenGL's window is shown.                                                     |
+|                  | OpenGL's window is shown. It hands the frame to the card without waiting; the |
+|                  | next frame waits before it records.                                           |

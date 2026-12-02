@@ -1,0 +1,43 @@
+[game]
+{
+    [allyteam0]
+    {
+        numallies=0;
+    }
+    [allyteam1]
+    {
+        numallies=0;
+    }
+    [team0]
+    {
+        allyteam=0;
+        teamleader=0;
+        side=Armada;
+        startposx=800;
+        startposz=800;
+    }
+    [team1]
+    {
+        allyteam=1;
+        teamleader=0;
+        side=Cortex;
+        startposx=3200;
+        startposz=3200;
+    }
+    [player0]
+    {
+        team=0;
+        name=Player;
+    }
+    [modoptions]
+    {
+        debugcommands=1:cheat|40:give 30 armpw 0 @700,100,960|41:give 30 corak 1 @1010,100,960|42:give 8 armflash 0 @640,100,1120|43:give 8 corgator 1 @1080,100,1120|44:give 4 armllt 0 @800,100,1060|45:give 2 armnanotc 0 @860,100,860|46:give 1 armlab 0 @930,100,740|47:give 4 armwin 0 @660,100,760|200:give 20 corak 1 @1010,100,960|201:give 20 armpw 0 @700,100,960|300:give 20 corak 1 @1010,100,1000|301:give 20 armpw 0 @700,100,1000|400:give 20 corak 1 @1010,100,960|401:give 20 armpw 0 @700,100,960;
+    }
+    ishost=1;
+    startpostype=3;
+    gametype=Beyond All Reason $VERSION;
+    mapname=bar-like flat;
+    myplayername=Player;
+    fixedrngseed=123123;
+    numplayers=1;
+}

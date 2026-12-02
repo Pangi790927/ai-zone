@@ -75,7 +75,8 @@
  * |                                      | something was left out for, named in words. Of    |
  * |                                      | the last replay, and again with " over the run"   |
  * |                                      | after the name for all replays: "frames           |
- * |                                      | replayed", "draws replayed into the window",      |
+ * |                                      | replayed", "render passes of the replay", "draws  |
+ * |                                      | replayed into the window",                        |
  * |                                      | "draws replayed into textures", "clearings        |
  * |                                      | replayed", "draws with a shader program           |
  * |                                      | replayed", "writes into stores replayed",         |
@@ -90,6 +91,14 @@
  * |                                      | "microseconds inside the OpenGL functions" tells  |
  * |                                      | how long the last step of RecoilEngine spent in   |
  * |                                      | the OpenGL layer.                                 |
+ * | vc.gl_call_times_mark()              | It begins a stretch of the run whose calls of     |
+ * |                                      | OpenGL functions vc.gl_call_times tells of.       |
+ * |                                      | 02-12-2026                                        |
+ * | vc.gl_call_times()                   | It answers the 20 OpenGL functions that took the  |
+ * |                                      | most time since vc.gl_call_times_mark, or since   |
+ * |                                      | the program started, the most costly first, as a  |
+ * |                                      | list of {name, calls, microseconds}; the list is  |
+ * |                                      | empty in a program without the layer. 02-12-2026  |
  * | vc.gl_layer_present()                | It answers whether the program has the OpenGL     |
  * |                                      | layer.                                            |
  * | vc.gl_window_size(width, height)     | It tells the OpenGL layer the size of the window, |

@@ -72,10 +72,12 @@ that stays is not; one that is written in every frame, as a buffer of streamed v
 has only the run copied that the draw reads. 01-12-2026 */
 const size_t SMALL_BUFFER = 4096;
 
-/* Counts a write to the store of a buffer. 01-12-2026 */
+/* Counts a write to the store of a buffer, and gives the store another stamp. 02-12-2026 */
 void note_write(gl_buffer_t *buffer) {
+    static uint64_t stamps = 0;
     buffer->writes++;
     buffer->written_in = gl_frames_finished();
+    buffer->stamp = ++stamps;
 }
 
 GLuint bound_name(GLenum target) {
@@ -345,19 +347,23 @@ std::shared_ptr<gl_frame_bytes_t> gl_bytes_new(const void *data, size_t size) {
     return bytes;
 }
 
-gl_frame_span_t gl_buffer_span(gl_buffer_t *buffer, size_t begin, size_t size, size_t step) {
+gl_frame_span_t gl_buffer_span(gl_buffer_t *buffer, size_t begin, size_t size, size_t step,
+        size_t around) {
     gl_frame_span_t span;
     if (!buffer || size == 0 || begin + size > buffer->data.size())
         return span;
     if (!version_holds(*buffer, begin, size, step)) {
         /* A buffer that this frame did not write is taken whole, so that the draws that
-        follow share the version. 01-12-2026 */
+        follow share the version. A version of a run alone begins a multiple of the step
+        before the run, so that a run which begins inside it is found in it. 02-12-2026 */
         const bool lasting = buffer->written_in < gl_frames_finished()
                 && !(buffer->mapped && (buffer->map_access & GL_MAP_WRITE_BIT));
         const bool whole = begin % step == 0 && (buffer->data.size() <= SMALL_BUFFER || lasting);
-        buffer->kept_begin = whole ? 0 : begin;
+        const size_t before = std::min((around + step - 1) / step, begin / step) * step;
+        const size_t end = std::min(begin + size + around, buffer->data.size());
+        buffer->kept_begin = whole ? 0 : begin - before;
         buffer->kept = gl_bytes_new(buffer->data.data() + buffer->kept_begin,
-                whole ? buffer->data.size() : size);
+                whole ? buffer->data.size() : end - buffer->kept_begin);
         buffer->kept_writes = buffer->writes;
     }
     span.bytes = buffer->kept;

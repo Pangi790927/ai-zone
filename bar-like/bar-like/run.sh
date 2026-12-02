@@ -16,10 +16,18 @@
 #                               of --bar: the first without a match, on scenes of the layer's
 #                               own, the second on a match, which leaves the counts of the
 #                               OpenGL calls in test_run/gl_calls.txt.
+#   ./run.sh --bench [word]     measures how long a frame of a match takes with the program
+#                               of --bar: it runs every file of tests/bench/ twice, on the
+#                               game's default settings and on its lowest graphics preset,
+#                               never showing a window, without the checking of the calls of
+#                               Vulkan, and prints the frames a second and the milliseconds
+#                               of each part of a frame. With BL_BENCH_SIZE=1920x1200 in the
+#                               environment the window is given that size first.
 #
-# A word after --test, --test-bar or --test-gl keeps only the tests whose file name contains
-# it. A test of tests/bar/ runs the match of data/recoil/bar_<its name>.txt when that start
-# script exists, and the match of data/recoil/bar_flat.txt otherwise. The modes with Beyond
+# A word after --test, --test-bar, --test-gl or --bench keeps only the files whose name
+# contains it. A test of tests/bar/ runs the match of data/recoil/bar_<its name>.txt when
+# that start script exists, and the match of data/recoil/bar_flat.txt otherwise; a file of
+# tests/bench/ does the same with data/recoil/bench_<its name>.txt. The modes with Beyond
 # All Reason need Recoil's engine built first: `make recoil-gl` for --bar and --test-gl, and
 # `make recoil` for --test-bar. The game keeps its settings, and which parts of its
 # interface are switched on, in the directory a match runs in; the tests have directories of
@@ -85,20 +93,41 @@ forget_settings() {
     rm -rf "$1/springsettings.cfg" "$1/LuaUI/Config"
 }
 
-# Runs every test of tests/bar/ whose name contains a word, each on a match of its own that
-# starts from the game's defaults. A test starts the match that
-# data/recoil/bar_<name of the test>.txt describes when there is such a start script, and
-# otherwise the one of data/recoil/bar_flat.txt. 02-12-2026
-#   run_bar_tests <label> <word> <program>
-run_bar_tests() {
-    for test in tests/bar/*"$2"*.lua; do
+# Runs every file of a directory whose name contains a word, each on a match of its own that
+# starts from the game's defaults. A file starts the match that
+# data/recoil/<prefix>_<name of the file>.txt describes when there is such a start script,
+# and otherwise the one of data/recoil/bar_flat.txt. 02-12-2026
+#   run_match_tests <label> <directory> <prefix> <word> <program>
+run_match_tests() {
+    for test in "$2"/*"$4"*.lua; do
         [ -e "$test" ] || continue
-        script="$(pwd)/data/recoil/bar_$(basename "$test" .lua).txt"
+        script="$(pwd)/data/recoil/$3_$(basename "$test" .lua).txt"
         [ -e "$script" ] || script="$(pwd)/data/recoil/bar_flat.txt"
         forget_settings "$run"
-        run_test "$1" "$test" "$3" --bar --isolation --isolation-dir "$run" --write-dir "$run" \
+        run_test "$1" "$test" "$5" --bar --isolation --isolation-dir "$run" --write-dir "$run" \
             "$script"
     done
+}
+
+# Runs every test of tests/bar/ whose name contains a word. 02-12-2026
+#   run_bar_tests <label> <word> <program>
+run_bar_tests() {
+    run_match_tests "$1" tests/bar bar "$2" "$3"
+}
+
+# Measures the frames of every file of tests/bench/ whose name contains a word, once on each
+# graphics preset of the game the bench knows, and prints the measurements as one table. The
+# calls of Vulkan are not checked, so that a frame takes the time a player has it take.
+# 02-12-2026
+#   run_benches <word> <program>
+run_benches() {
+    export BL_VULKAN_UNCHECKED=1
+    for preset in default lowest; do
+        export BL_BENCH_PRESET="$preset"
+        run_match_tests "bench_$preset" tests/bench bench "$1" "$2"
+    done
+    grep -h '^bench-head' test_run/bench_*_*"$1"*.log | head -n 1 | cut -c 12-
+    grep -h '^bench-row' test_run/bench_*_*"$1"*.log | cut -c 12-
 }
 
 case "$1" in
@@ -116,6 +145,11 @@ case "$1" in
         prepare_bar with-gl "$(pwd)/build/recoil_test_gl"
         run_tests glscene tests/gl "$2" ./build/bar-like-gl
         run_bar_tests gl "$2" ./build/bar-like-gl
+        exit $failed
+        ;;
+    --bench)
+        prepare_bar with-gl "$(pwd)/build/recoil_test_gl"
+        run_benches "$2" ./build/bar-like-gl
         exit $failed
         ;;
     --test)

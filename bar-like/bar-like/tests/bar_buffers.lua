@@ -111,12 +111,20 @@ function buffers.check_alone(game, picture, part, unit, what)
             .. "at " .. same .. " of " .. looked .. " pixels")
 end
 
+--- Answers whether most of a small patch of the window around a pixel has a colour. A single
+--- pixel will not do for the ground of the map: a line of its grid may lie on it, wherever
+--- the camera came to rest. 02-12-2026
+local function patch_is(picture, px, py, colour)
+    local same, looked = count_colour(picture, {px - 8, py - 8, px + 8, py + 8}, colour)
+    return 2 * same > looked
+end
+
 --- check_beyond checks, in a frame that shows the east edge of the map inside a part of the
 --- window that shows a picture of the ground, that the game's own ground beyond the edge
 --- is in that picture too, as the game draws it there when RecoilEngine's ground drawer
 --- tells it to. In the middle row of the part, the test finds the column at which the map
---- ends: 20 pixels before it the picture holds the value `inside`, and 40 pixels after it
---- the value `beyond`. 02-12-2026
+--- ends: around 20 pixels before it the picture holds the value `inside`, and around 40
+--- pixels after it the value `beyond`. 02-12-2026
 --- @param part    buffers.NORMAL or buffers.COLOUR.
 --- @param side    The length of a side of the map, in world units.
 --- @param beyond  What the game's own ground has in the picture, as three bytes.
@@ -140,9 +148,9 @@ function buffers.check_beyond(game, picture, part, side, beyond, inside, what)
     end
     local r, g, b = picture.pixel(edge + 40, row)
     print(string.format("buffers: beyond the edge of the map %s holds %d %d %d", what, r, g, b))
-    harness.check(is_colour(picture, edge + 40, row, beyond), what .. " holds the game's "
+    harness.check(patch_is(picture, edge + 40, row, beyond), what .. " holds the game's "
             .. "own ground beyond the edge of the map: " .. r .. " " .. g .. " " .. b)
-    harness.check(is_colour(picture, edge - 20, row, inside), what .. " holds the ground "
+    harness.check(patch_is(picture, edge - 20, row, inside), what .. " holds the ground "
             .. "of the map inside the edge")
 end
 

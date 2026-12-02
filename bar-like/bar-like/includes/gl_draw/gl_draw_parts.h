@@ -165,6 +165,7 @@ enum gl_draw_step_t : int {
  */
 struct gl_draw_counts_t {
     int64_t frames = 0;         /* The frames of OpenGL it took. 01-12-2026 */
+    int64_t passes = 0;         /* The render passes it began. 02-12-2026 */
     int64_t window_draws = 0;   /* The draws into the window. 01-12-2026 */
     int64_t texture_draws = 0;  /* The draws into other pictures. 01-12-2026 */
     int64_t clears = 0;

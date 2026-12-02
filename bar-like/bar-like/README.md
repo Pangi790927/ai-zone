@@ -24,7 +24,9 @@ This README is the entry point of the project, and it points to every other READ
   the older program made from it. A test run makes no sound, does not wait for the screen and leaves
   the real mouse and keyboard alone. The tests on a match run in directories of their own under
   `build/` and start on the default settings of Beyond All Reason, apart from the directory and the
-  settings of `./run.sh --bar`.
+  settings of `./run.sh --bar`. `./run.sh --bench` measures how long a frame of a match takes, in a
+  calm scene and in a fight, on the default settings of Beyond All Reason and on its lowest preset,
+  without showing a window; `BL_BENCH_SIZE=1920x1200` before it sets the size of the window.
 - The layout below stays as it is, and each element gets its own subdirectory inside it, for example
   `src/map/` or `src/debugging/`.
 - The READMEs stay small and clean.

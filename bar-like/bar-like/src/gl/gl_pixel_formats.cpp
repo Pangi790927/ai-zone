@@ -188,11 +188,32 @@ void copy_row(const unsigned char *in, uint8_t *out, int width, bool blue_first)
     }
 }
 
-/* Turns a row into pixels of a wide form, through the numbers the components stand for.
-01-12-2026 */
+/* Answers whether a row comes in the very form its texture keeps it in: as many numbers for
+a pixel, in the same order, each of the same kind and width. 02-12-2026 */
+bool comes_as_kept(const gl_pixel_layout_t &layout, const gl_pixel_kind_t &kind) {
+    const gl_frame_format_info_t info = gl_frame_format_info(kind.format);
+    const GLenum type = info.channel_bytes == 4 ? GL_FLOAT
+            : info.floats ? GL_HALF_FLOAT : GL_UNSIGNED_SHORT;
+    const bool family = kind.base == BASE_RED || kind.base == BASE_RG || kind.base == BASE_RGBA;
+    if (!family || info.channel_bytes < 2 || layout.type != type
+            || layout.components != info.channels || layout.bytes != info.channel_bytes)
+        return false;
+    for (int channel = 0; channel < info.channels; channel++) {
+        if (layout.place[channel] != channel)
+            return false;
+    }
+    return true;
+}
+
+/* Turns a row into pixels of a wide form, through the numbers the components stand for; a
+row that comes in that form is copied. 02-12-2026 */
 void convert_wide_row(const gl_pixel_layout_t &layout, const gl_pixel_kind_t &kind,
         const unsigned char *in, uint8_t *out, int width) {
     const int each = gl_frame_format_bytes(kind.format);
+    if (comes_as_kept(layout, kind)) {
+        memcpy(out, in, (size_t)width * each);
+        return;
+    }
     for (int column = 0; column < width; column++, in += layout.bytes * layout.components) {
         float rgba[4] = {0, 0, 0, 1};
         for (int channel = 0; channel < 4; channel++) {

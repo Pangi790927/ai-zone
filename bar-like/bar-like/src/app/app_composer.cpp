@@ -46,6 +46,11 @@ static std::vector<std::string> app_recoil_args() {
     return g_opts ? g_opts->recoil_args : std::vector<std::string>{};
 }
 
+static std::string app_env(std::string name) {
+    const char *value = getenv(name.c_str());
+    return value ? value : "";
+}
+
 static double app_time() {
     return glfwGetTime();
 }
@@ -67,6 +72,7 @@ int app_register_meta(vc::virt_state_t *vs, const app_options_t *opts) {
         {"app_root", vc::luaw_function_wrapper<app_root>},
         {"app_wants_bar", vc::luaw_function_wrapper<app_wants_bar>},
         {"app_recoil_args", vc::luaw_function_wrapper<app_recoil_args>},
+        {"app_env", vc::luaw_function_wrapper<app_env, std::string>},
         {"time", vc::luaw_function_wrapper<app_time>},
         {"next_frame", app_next_frame},
     }));

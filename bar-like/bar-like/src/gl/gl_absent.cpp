@@ -46,6 +46,13 @@ uint64_t gl_layer_frame_nanos() {
     return 0;
 }
 
+void gl_layer_times_mark() {
+}
+
+std::vector<gl_layer_call_time_t> gl_layer_times_since_mark(size_t) {
+    return {};
+}
+
 int gl_layer_write_counts() {
     return -1;
 }

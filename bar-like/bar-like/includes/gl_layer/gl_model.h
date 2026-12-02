@@ -14,6 +14,7 @@
 #include <map>
 #include <memory>
 #include <string>
+#include <tuple>
 #include <unordered_map>
 #include <utility>
 #include <vector>
@@ -59,9 +60,21 @@ struct gl_names_t {
 struct gl_store_t;
 
 /**
+ * gl_index_range_t is what a run of indices fetches: the lowest and the highest index among
+ * them, which are 0xFFFFFFFF and 0 when every index ends a strip, and whether one of them
+ * ends a strip. `known` is false until the run was read. 02-12-2026
+ */
+struct gl_index_range_t {
+    bool known = false;
+    uint32_t low = 0xFFFFFFFFu, high = 0;
+    bool restarts = false;
+};
+
+/**
  * gl_buffer_t is a buffer object: its data store, the part of the store that is mapped into
- * the memory of the caller, and the last version of its bytes that a draw was given, which
- * gl_buffer_span hands to the next draw too while the bytes are the same. 01-12-2026
+ * the memory of the caller, the last version of its bytes that a draw was given, which
+ * gl_buffer_span hands to the next draw too while the bytes are the same, and what the runs
+ * of indices fetch that draws read from the store. 02-12-2026
  */
 struct gl_buffer_t {
     std::vector<unsigned char> data;
@@ -74,14 +87,22 @@ struct gl_buffer_t {
     GLbitfield map_access = 0;
 
     /* It grows with every write to the store that goes through a call, and `written_in` is
-    the number of the frame of OpenGL the last of them came in. 01-12-2026 */
+    the number of the frame of OpenGL the last of them came in. `stamp` is a number no other
+    store has, and another one after every such write. 02-12-2026 */
     uint64_t writes = 0;
     uint64_t written_in = 0;
+    uint64_t stamp = 0;
     /* The version last handed to a draw, the place in the store its bytes begin at, and the
     count of writes it was taken at; null before the first. 01-12-2026 */
     gl_frame_bytes_p kept;
     size_t kept_begin = 0;
     uint64_t kept_writes = 0;
+
+    /* What the runs of indices in the store fetch, each under the byte it begins at, the
+    count of its indices, their type, and the index that ends a strip or a number above
+    every index for none. They hold while `writes` is `ranges_writes`. 02-12-2026 */
+    std::map<std::tuple<size_t, uint32_t, GLenum, uint64_t>, gl_index_range_t> ranges;
+    uint64_t ranges_writes = 0;
 
     /* How many times the buffer was bound, to a target or to a numbered point. 01-12-2026 */
     uint64_t binds = 0;

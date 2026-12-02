@@ -18,22 +18,54 @@
 
 namespace {
 
-/* Records a draw with a shader program, or leaves it out and counts why. 01-12-2026 */
-void draw_with_program(gl_program_t *program, const gl_draw_call_t &call) {
+/* What a draw with a shader program reads beside its vertices: where it goes, and what its
+program reads, or why it cannot be served. 02-12-2026 */
+struct program_read_t {
+    bool done = false;
+    gl_frame_drop_t fault = GL_FRAME_DROP_COUNT;
     gl_target_t target;
-    gl_frame_drop_t fault = gl_target_of_draw(&target);
-    auto draw = std::make_shared<gl_frame_program_draw_t>();
+    gl_frame_program_draw_t draw;
+};
+
+/* While one call of OpenGL makes several draws, what the first of them read, which is what
+each of the others reads too, because nothing of the state changes between them; null
+otherwise. 02-12-2026 */
+program_read_t *shared_read = nullptr;
+
+/* Reads where a draw goes and what its program reads, unless that was read already.
+02-12-2026 */
+void read_once(gl_program_t *program, program_read_t *read) {
+    if (read->done)
+        return;
+    read->done = true;
+    read->fault = gl_target_of_draw(&read->target);
+    if (read->fault == GL_FRAME_DROP_COUNT)
+        read->fault = gl_program_read(program, read->target, &read->draw);
+}
+
+/* Records a draw with a shader program, or leaves it out and counts why. 02-12-2026 */
+void draw_with_program(gl_program_t *program, const gl_draw_call_t &call) {
+    program_read_t own;
+    program_read_t *read = shared_read ? shared_read : &own;
+    read_once(program, read);
+    gl_frame_drop_t fault = read->fault;
+    auto draw = std::make_shared<gl_frame_program_draw_t>(read->draw);
     uint8_t topology = GL_FRAME_TRIANGLES;
     bool restart = false;
-    if (fault == GL_FRAME_DROP_COUNT)
-        fault = gl_program_read(program, target, draw.get());
     if (fault == GL_FRAME_DROP_COUNT)
         fault = gl_vertices_read(*program->translation, call, draw.get(), &topology, &restart);
     if (fault != GL_FRAME_DROP_COUNT)
         gl_record_leave_out(fault, true);
     else
-        gl_program_record_item(std::move(draw), topology, restart, target);
+        gl_program_record_item(std::move(draw), topology, restart, read->target);
 }
+
+/* Lets the draws that are made while it lives share what the first of them read.
+02-12-2026 */
+struct shared_scope_t {
+    explicit shared_scope_t(program_read_t *read) { shared_read = read; }
+    ~shared_scope_t() { shared_read = nullptr; }
+};
 
 /* Records one draw from arrays as the arrays stand now. The arrays of the old style are used
 when the vertex array of them is switched on and the generic attribute 0, which would stand
@@ -48,9 +80,8 @@ void draw_now(const gl_draw_call_t &call) {
         return;
     }
     if (array->old_vertex.enabled && !array->attributes[0].enabled) {
-        std::vector<gl_frame_vertex_t> vertices;
-        if (gl_vertices_gather(call, &vertices))
-            gl_record_primitive(call.mode, vertices);
+        if (const std::vector<gl_frame_vertex_t> *vertices = gl_vertices_gathered(call))
+            gl_record_primitive(call.mode, *vertices);
         else
             gl_record_leave_out(GL_FRAME_DROP_ARRAYS, false);
         return;
@@ -97,6 +128,8 @@ void draw_indirect(GLenum mode, GLenum type, const void *indirect, GLsizei draws
     const size_t each = (type ? 5 : 4) * sizeof(GLuint);
     const size_t step = stride > 0 ? (size_t)stride : each;
     const size_t start = reinterpret_cast<size_t>(indirect);
+    program_read_t read;
+    const shared_scope_t scope(&read);
     for (GLsizei i = 0; i < draws; i++) {
         GLuint numbers[5] = {};
         const size_t at = start + (size_t)i * step;

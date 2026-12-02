@@ -50,6 +50,8 @@ int app_hide_windows();
  * | vc.app_root()       | It answers the directory the program was started in.                 |
  * | vc.app_wants_bar()  | It answers whether the game is Beyond All Reason.                    |
  * | vc.app_recoil_args() | It answers the command line for RecoilEngine, as a list of texts.   |
+ * | vc.app_env(name)    | It answers the value of a variable of the environment the program    |
+ * |                     | was started in, or the empty text when there is none. 02-12-2026     |
  * | vc.time()           | It answers the seconds that passed since the window system started.  |
  * | vc.next_frame()     | It lets every other task of the program run and then returns. Only a |
  * |                     | script that the program drives as a coroutine may call it.           |

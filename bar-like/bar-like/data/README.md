@@ -13,6 +13,10 @@ This directory holds the assets of the game and anything else that counts as dat
 |                          | given at the start; the test of effects uses it.                      |
 | `recoil/bar_play.txt`    | This start script gives the player three more units; the test that    |
 |                          | plays uses it.                                                        |
+| `recoil/bench_busy.txt`  | This start script gives two hostile groups of some forty units each   |
+|                          | beside the player's commander, with towers and buildings, and fresh   |
+|                          | units three more times; `run.sh --bench` measures the frames of that  |
+|                          | fight.                                                                |
 | `recoil/bar_flat.txt`    | This is the start script that RecoilEngine reads to start a match of  |
 |                          | Beyond All Reason on the flat map of bar-like; `run.sh --bar` gives   |
 |                          | it to the engine.                                                     |

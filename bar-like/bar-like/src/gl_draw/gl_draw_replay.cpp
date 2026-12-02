@@ -210,6 +210,7 @@ void record_frames(gl_draw_t *draw, VkCommandBuffer cbuff, const std::vector<gl_
             if (open == VK_NULL_HANDLE) {
                 begin_pass(draw, cbuff, with);
                 open = with.framebuffer;
+                counts->passes++;
             }
             record_item(draw, cbuff, item, with, counts);
         }
@@ -220,6 +221,7 @@ void record_frames(gl_draw_t *draw, VkCommandBuffer cbuff, const std::vector<gl_
 
 void add_counts(gl_draw_counts_t *total, const gl_draw_counts_t &counts) {
     total->frames += counts.frames;
+    total->passes += counts.passes;
     total->window_draws += counts.window_draws;
     total->texture_draws += counts.texture_draws;
     total->clears += counts.clears;

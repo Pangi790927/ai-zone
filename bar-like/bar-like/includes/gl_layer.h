@@ -12,7 +12,9 @@
  * linked without the layer the functions below do nothing. 01-12-2026
  */
 
+#include <cstddef>
 #include <cstdint>
+#include <vector>
 
 /**
  * gl_layer_present answers whether the program was linked with the layer. 01-12-2026
@@ -108,6 +110,34 @@ void gl_layer_frame_end();
  * @return The nanoseconds, and 0 in a program without the layer.
  */
 uint64_t gl_layer_frame_nanos();
+
+/**
+ * gl_layer_call_time_t tells of one OpenGL function over a stretch of the run: its name, how
+ * many times it was called and how many nanoseconds were spent inside it. 02-12-2026
+ */
+struct gl_layer_call_time_t {
+    const char *name;
+    uint64_t calls;
+    uint64_t nanos;
+};
+
+/**
+ * gl_layer_times_mark begins a stretch of the run whose calls of OpenGL functions
+ * gl_layer_times_since_mark tells of. In a program without the layer it does nothing.
+ * 02-12-2026
+ */
+void gl_layer_times_mark();
+
+/**
+ * gl_layer_times_since_mark answers the OpenGL functions that took the most time since the
+ * last call of gl_layer_times_mark, or since the program started when there was none, the
+ * most costly first. 02-12-2026
+ *
+ * @param most  The most functions that are answered.
+ *
+ * @return The functions that took any time, and none in a program without the layer.
+ */
+std::vector<gl_layer_call_time_t> gl_layer_times_since_mark(size_t most);
 
 /**
  * gl_layer_write_counts writes how many times each OpenGL function was called, most called

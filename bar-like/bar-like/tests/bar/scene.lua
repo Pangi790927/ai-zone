@@ -31,6 +31,10 @@ local WAIT = 240
 --- game has come up by then. 01-12-2026
 local LATE_STEPS = 150
 
+--- How many steps before the late frame the count of the smaller levels made so far is
+--- taken, to see it grow by the late frame. 02-12-2026
+local LEVELS_STEPS = 30
+
 --- How many frames the time is measured over, once the late frame is saved. 01-12-2026
 local TIMED_FRAMES = 30
 
@@ -96,12 +100,28 @@ local function read_frame_stats()
     return stats
 end
 
+--- Answers how many times the smaller levels of a drawn texture were made since the program
+--- started. 02-12-2026
+local function levels_made()
+    for _, entry in ipairs(vc.gl_draw_stats()) do
+        if entry[1] == "makings of smaller levels replayed over the run" then
+            return entry[2]
+        end
+    end
+    return 0
+end
+
 --- Checks that the late frame leaves nothing out for the pictures it is aimed at: the game's
 --- second interface system draws into renderbuffers with several samples, a widget draws into
---- a smaller level of a texture, the smaller levels of drawn textures are made, such as the
---- ones of the picture of the surroundings that the units mirror, and depth is copied into a
---- framebuffer object that has depth alone. 01-12-2026
-local function check_targets(stats)
+--- a smaller level of a texture, and depth is copied into a framebuffer object that has depth
+--- alone. The smaller levels of drawn textures, such as the ones of the picture of the
+--- surroundings that the units mirror, are made once in several frames and with the steps of
+--- the match, so a single frame may make none: they are checked over the steps before the
+--- late frame. 02-12-2026
+--- @param stats         The counts of the late frame, by their names.
+--- @param levels_before How many times smaller levels were made up to LEVELS_STEPS steps
+---                      before the late frame.
+local function check_targets(stats, levels_before)
     for _, reason in ipairs({
         "aimed at a framebuffer object whose arrangement of attachments is not served",
         "aimed at an array, a multisampled texture or another image that is not served",
@@ -112,8 +132,9 @@ local function check_targets(stats)
         harness.check(stats[reason] == 0, "the late frame leaves nothing out as: " .. reason
                 .. " (" .. stats[reason] .. ")")
     end
-    harness.check(stats["makings of smaller levels replayed"] > 0,
-            "the late frame makes the smaller levels of drawn textures")
+    local made = stats["makings of smaller levels replayed over the run"] - levels_before
+    harness.check(made > 0, "the " .. LEVELS_STEPS .. " steps before the late frame make the "
+            .. "smaller levels of drawn textures: " .. made .. " times")
     harness.check(stats["copies of depth replayed"] > 0, "the late frame copies depth")
     harness.check(stats["bytes of pixels the layer holds"] < 512 * 1024 * 1024,
             "the layer holds few pixels of textures once they are on the card: "
@@ -159,6 +180,8 @@ end
 --- units. The log of the test tells how many programs were linked, translated and not
 --- translated. 01-12-2026
 local function check_replay(game)
+    wait_for_match(game, LATE_STEPS - LEVELS_STEPS)
+    local levels_before = levels_made()
     wait_for_match(game, LATE_STEPS)
     harness.frames(game, 1, 0.016, vc.app_root() .. "/test_run/bar_gl_frame.ppm")
     harness.check(game.render.gl_items > 0,
@@ -186,7 +209,7 @@ local function check_replay(game)
             .. "served"] == 0, "no draw is left out for the kind of a sampler")
     harness.check(stats["drawn with a program whose vertices, indices or blocks are not "
             .. "served"] == 0, "no draw is left out for its vertices, indices or blocks")
-    check_targets(stats)
+    check_targets(stats, levels_before)
     harness.check(stats["pictures of the scene put in"] == 1,
             "the late frame takes the scene of bar-like in once: "
             .. stats["pictures of the scene put in"])
@@ -230,7 +253,10 @@ local function check_units(game)
     vc.recoil_setting("CamSpringFOV", NEAR_VIEW)
     local path = vc.app_root() .. "/test_run/bar_gl_units.ppm"
     local after_path = vc.app_root() .. "/test_run/bar_gl_units_after.ppm"
-    harness.frames(game, 10, 0.016, path)
+    --- Recoil's camera glides to the near view by the clock, however many frames are
+    --- drawn meanwhile, so the frames are saved once it rests. 02-12-2026
+    harness.check(ground.wait_for_camera(game), "Recoil's camera comes to rest at the near view")
+    harness.frames(game, 1, 0.016, path)
     harness.frames(game, 1, 0.016, after_path)
     local picture = harness.read_ppm(path)
     local own = own_commander(game)
@@ -294,7 +320,8 @@ local function print_times(game)
         add("one turn of Recoil's loop", game.times.advance * 1000)
         add("drawing the frame of bar-like", game.times.render * 1000)
         add("the replay of OpenGL's frames", game.render.times.replay * 1000)
-        add("handing the frame to the card and waiting for it", game.render.times.card * 1000)
+        add("handing the frame to the card", game.render.times.hand * 1000)
+        add("waiting for the card", game.render.times.wait * 1000)
         for _, entry in ipairs(vc.gl_draw_stats()) do
             if entry[1]:find("^microseconds") and not entry[1]:find("over the run$") then
                 add(entry[1]:gsub("^microseconds ", ""), entry[2] / 1000)

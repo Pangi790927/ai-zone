@@ -6,8 +6,10 @@
 --- into the picture of OpenGL's window where that drawing asks for it, and that picture is
 --- then shown, so that what RecoilEngine and the game draw and the scene share one picture
 --- and one depth. The ground is drawn alone into two more pictures there, for the pictures a
---- game reads the ground from. The module uses the Vulkan objects that data/render.yaml
---- declares. 02-12-2026
+--- game reads the ground from. A frame is handed to the card and not waited for: the card
+--- draws it while the world makes its next step, and the next frame waits for it before it
+--- records anything. The module uses the Vulkan objects that data/render.yaml declares.
+--- 02-12-2026
 
 local vc = require("virt_composer")
 local world = require("scripts.world")
@@ -60,9 +62,10 @@ end
 render.gl_items = 0
 
 --- How many seconds the last frame spent replaying recorded OpenGL drawing into the command
---- buffer, and how many handing the frame to the card and waiting until the card was done.
---- 01-12-2026
-render.times = {replay = 0, card = 0}
+--- buffer, how many handing the frame to the card, and how many waiting until the card was
+--- done with the frame before or, for a frame that is saved, with the frame itself.
+--- 02-12-2026
+render.times = {replay = 0, hand = 0, wait = 0}
 
 --- init copies the shapes the game draws to the card and makes the renderer of recorded OpenGL
 --- drawing. It is called once, after the world was made and before the first frame.
@@ -185,16 +188,36 @@ local function acquire_image()
     return got[1]
 end
 
---- Sends the recorded frame to the card, shows it and waits until the card is done with it.
---- 29-11-2026
+--- True from the moment a frame is handed to the card until the card was waited for.
+--- 02-12-2026
+local card_busy = false
+
+--- Waits until the card is done with the frame that was handed to it last, when it was not
+--- waited for yet. Nothing the card draws that frame with may be written, made again or
+--- let go before. 02-12-2026
+local function await_card()
+    if not card_busy then
+        return
+    end
+    local before = vc.time()
+    vc.wait_fences({vc.fence}, true, -1)
+    vc.reset_fences({vc.fence})
+    card_busy = false
+    render.times.wait = vc.time() - before
+end
+
+--- Sends the recorded frame to the card and shows it. The card is not waited for: it draws
+--- the frame while the world makes its next step, and the next frame waits for it before
+--- it records anything. 02-12-2026
 local function submit_and_present(img)
+    local before = vc.time()
     vc.submit_cmdbuff({{vc.img_sem, vc.VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT}},
             vc.cbuff, vc.fence, {vc.draw_sem})
+    card_busy = true
     if vc.present_image(vc.swc, {vc.draw_sem}, img) then
         swc_stale = true
     end
-    vc.wait_fences({vc.fence}, true, -1)
-    vc.reset_fences({vc.fence})
+    render.times.hand = vc.time() - before
 end
 
 --- frame draws one frame and shows it. 29-11-2026
@@ -208,6 +231,8 @@ function render.frame(cam, rect, shot_path)
     if width == 0 or height == 0 then
         return
     end
+    render.times.wait = 0
+    await_card()
     refresh_swapchain()
     local img = acquire_image()
     if not img then
@@ -239,10 +264,10 @@ function render.frame(cam, rect, shot_path)
     --- the Lua language. 29-11-2026
     vc.cbuff:end_begin()
 
-    before = vc.time()
     submit_and_present(img)
-    render.times.card = vc.time() - before
+    --- A saved frame is read back from the card, so it is waited for at once. 02-12-2026
     if shot_path then
+        await_card()
         vc.save_ppm(shot_path, vc.swc, vc.shot_buff)
     end
 end

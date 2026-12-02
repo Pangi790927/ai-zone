@@ -117,6 +117,7 @@ static bool gl_window_draw(vc::ref_t<vku::cmdbuff_t> cbuff) {
 static void add_replay_counts(std::vector<std::pair<std::string, int64_t>> *stats,
         const gl_draw_counts_t &counts, const std::string &when) {
     stats->push_back({"frames replayed" + when, counts.frames});
+    stats->push_back({"render passes of the replay" + when, counts.passes});
     stats->push_back({"draws replayed into the window" + when, counts.window_draws});
     stats->push_back({"draws replayed into textures" + when, counts.texture_draws});
     stats->push_back({"clearings replayed" + when, counts.clears});
@@ -168,6 +169,16 @@ static std::vector<std::pair<std::string, int64_t>> gl_draw_stats() {
     return stats;
 }
 
+/* How many OpenGL functions gl_call_times answers at most. 02-12-2026 */
+static const size_t CALL_TIME_ROWS = 20;
+
+static std::vector<std::tuple<std::string, int64_t, int64_t>> gl_call_times() {
+    std::vector<std::tuple<std::string, int64_t, int64_t>> rows;
+    for (const gl_layer_call_time_t &time : gl_layer_times_since_mark(CALL_TIME_ROWS))
+        rows.push_back({time.name, (int64_t)time.calls, (int64_t)(time.nanos / 1000)});
+    return rows;
+}
+
 static bool gl_layer_present_lua() {
     return gl_layer_present() != 0;
 }
@@ -199,6 +210,8 @@ int gl_draw_register_meta(vc::virt_state_t *vs) {
                 vc::ref_t<vku::cmdbuff_t>>},
         {"gl_draw_stop", vc::luaw_function_wrapper<gl_draw_stop>},
         {"gl_draw_stats", vc::luaw_function_wrapper<gl_draw_stats>},
+        {"gl_call_times_mark", vc::luaw_function_wrapper<gl_layer_times_mark>},
+        {"gl_call_times", vc::luaw_function_wrapper<gl_call_times>},
         {"gl_layer_present", vc::luaw_function_wrapper<gl_layer_present_lua>},
         {"gl_window_size", vc::luaw_function_wrapper<gl_window_size, int64_t, int64_t>},
         {"gl_test_scene", vc::luaw_function_wrapper<gl_test_scene, std::string, int64_t,

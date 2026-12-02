@@ -87,33 +87,76 @@ bool cut(GLenum mode, size_t count, std::vector<uint32_t> *corners, uint8_t *top
 
 /* What a call fetches, and the indices the layer makes for it itself. 01-12-2026 */
 struct fetch_t {
-    std::vector<uint32_t> given;  /* The indices of the call; empty without. 01-12-2026 */
+    /* The indices of the call; empty without, and until they are read. 02-12-2026 */
+    std::vector<uint32_t> given;
     std::vector<uint32_t> made;   /* The indices the layer makes; empty for none. 01-12-2026 */
     uint32_t low = 0, high = 0;   /* The lowest and the highest index fetched. 01-12-2026 */
     bool restarts = false;        /* True when an index among them ends a strip. 01-12-2026 */
     uint32_t restart = NO_INDEX;
 };
 
-/* Finds the lowest and the highest index a call fetches. 01-12-2026 */
+/* Answers where the buffer of indices keeps what the run of a call fetches, or nullptr when
+that may not be kept: without a buffer the indices lie in memory of the caller, and a store
+that is mapped for writing changes without a call. What was kept before the last write to
+the store is dropped. 02-12-2026 */
+gl_index_range_t *kept_range(const gl_draw_call_t &call, bool can_restart, uint32_t restart) {
+    gl_buffer_t *buffer = element_buffer();
+    if (!buffer || (buffer->mapped && (buffer->map_access & GL_MAP_WRITE_BIT)))
+        return nullptr;
+    if (buffer->ranges_writes != buffer->writes) {
+        buffer->ranges.clear();
+        buffer->ranges_writes = buffer->writes;
+    }
+    return &buffer->ranges[{reinterpret_cast<size_t>(call.indices), (uint32_t)call.count,
+            call.index_type, can_restart ? restart : (uint64_t)NO_INDEX + 1}];
+}
+
+/* Answers what some indices fetch. 02-12-2026 */
+gl_index_range_t scan_range(const std::vector<uint32_t> &indices, bool can_restart,
+        uint32_t restart) {
+    gl_index_range_t range;
+    range.known = true;
+    for (uint32_t index : indices) {
+        if (can_restart && index == restart) {
+            range.restarts = true;
+            continue;
+        }
+        range.low = std::min(range.low, index);
+        range.high = std::max(range.high, index);
+    }
+    return range;
+}
+
+/* Finds the lowest and the highest index a call fetches. The indices themselves are read
+only when the buffer of indices does not keep what their run fetches. 02-12-2026 */
 bool read_range(const gl_draw_call_t &call, fetch_t *fetch) {
     if (call.index_type == 0) {
         fetch->low = (uint32_t)call.first;
         fetch->high = (uint32_t)call.first + (uint32_t)call.count - 1;
         return true;
     }
-    if (!gl_indices_read(call, &fetch->given))
-        return false;
     const bool can_restart = restart_index(call.index_type, &fetch->restart);
-    fetch->low = NO_INDEX;
-    for (uint32_t index : fetch->given) {
-        if (can_restart && index == fetch->restart) {
-            fetch->restarts = true;
-            continue;
-        }
-        fetch->low = std::min(fetch->low, index);
-        fetch->high = std::max(fetch->high, index);
+    gl_index_range_t *kept = kept_range(call, can_restart, fetch->restart);
+    gl_index_range_t range = kept ? *kept : gl_index_range_t();
+    if (!range.known) {
+        if (!gl_indices_read(call, &fetch->given))
+            return false;
+        range = scan_range(fetch->given, can_restart, fetch->restart);
+        if (kept)
+            *kept = range;
     }
+    fetch->low = range.low;
+    fetch->high = range.high;
+    fetch->restarts = range.restarts;
     return fetch->low != NO_INDEX;
+}
+
+/* Answers the indices of a call with indices, and reads them when read_range did not have
+to. 02-12-2026 */
+const std::vector<uint32_t> &given_of(const gl_draw_call_t &call, fetch_t *fetch) {
+    if (fetch->given.empty())
+        gl_indices_read(call, &fetch->given);
+    return fetch->given;
 }
 
 /* Decides the kind of primitive of a call and makes the indices of the layer's own where
@@ -130,7 +173,7 @@ gl_frame_drop_t shape_indices(const gl_draw_call_t &call, fetch_t *fetch, uint8_
         if (fetch->restarts || !cut(call.mode, (size_t)call.count, &corners, topology))
             return GL_FRAME_DROP_PRIMITIVE;
         for (uint32_t corner : corners)
-            fetch->made.push_back(indexed ? fetch->given[corner] : corner);
+            fetch->made.push_back(indexed ? given_of(call, fetch)[corner] : corner);
         return GL_FRAME_DROP_COUNT;
     }
     if (fetch->restarts && !is_strip(*topology))
@@ -140,7 +183,7 @@ gl_frame_drop_t shape_indices(const gl_draw_call_t &call, fetch_t *fetch, uint8_
     const bool as_they_lie = indexed && element_buffer() && call.index_type != GL_UNSIGNED_BYTE
             && (!fetch->restarts || fetch->restart == largest);
     if (indexed && !as_they_lie) {
-        for (uint32_t index : fetch->given)
+        for (uint32_t index : given_of(call, fetch))
             fetch->made.push_back(fetch->restarts && index == fetch->restart ? NO_INDEX : index);
     }
     return GL_FRAME_DROP_COUNT;
@@ -225,8 +268,10 @@ bool feed_array(const gl_vertex_source_t &source, int location, uint8_t wanted,
     const size_t count = source.divisor ? range.instances : range.vertices;
     const size_t begin = source.pointer + first * stride;
     const size_t length = (count - 1) * stride + each;
+    /* The arrays of a draw often lie in one buffer, a vertex after the other, and then
+    share the version made for the first of them. 02-12-2026 */
     if (gl_buffer_t *buffer = gl_model.buffers.find(source.buffer))
-        attribute.data = gl_buffer_span(buffer, begin, length, VERTEX_STEP);
+        attribute.data = gl_buffer_span(buffer, begin, length, VERTEX_STEP, stride);
     else if (source.pointer != 0)
         attribute.data = {gl_bytes_new(reinterpret_cast<const void *>(begin), length), 0,
                 (uint32_t)length};
