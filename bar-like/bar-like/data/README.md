@@ -1,0 +1,23 @@
+data
+====
+
+This directory holds the assets of the game and anything else that counts as data.
+
+| Path                     | What it holds                                                         |
+|--------------------------|-----------------------------------------------------------------------|
+| `render.yaml`            | This config declares every Vulkan object the game draws with, and     |
+|                          | names the shaders of `../shaders` and the Lua script that drives      |
+|                          | them. The program parses it at start. The two shaders of the OpenGL   |
+|                          | layer are declared here as well.                                      |
+| `recoil/bar_effects.txt` | This start script is the one below with two groups of hostile units   |
+|                          | given at the start; the test of effects uses it.                      |
+| `recoil/bar_play.txt`    | This start script gives the player three more units; the test that    |
+|                          | plays uses it.                                                        |
+| `recoil/bar_flat.txt`    | This is the start script that RecoilEngine reads to start a match of  |
+|                          | Beyond All Reason on the flat map of bar-like; `run.sh --bar` gives   |
+|                          | it to the engine.                                                     |
+| `recoil/maps/`           | Each directory in it describes a map of bar-like to RecoilEngine, in  |
+|                          | the form Recoil reads the description of any map. `bar_like_flat.sdd` |
+|                          | is the flat map: its name, that explosions do not dig into it, and    |
+|                          | where two teams start. It holds no heights; those come from the       |
+|                          | ground of bar-like.                                                   |

@@ -1,1 +1,8 @@
+# The reference clones of the Recoil engine and of the Beyond All Reason game, repositories of
+# their own. 29-11-2026
 RecoilEngine
+Beyond-All-Reason
+
+# The build output and the test output of bar-like. 29-11-2026
+bar-like/build/
+bar-like/test_run/

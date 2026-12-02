@@ -1,0 +1,192 @@
+# This config declares every Vulkan object the game draws with, and the Lua script that drives
+# them. The program parses it once at start; Lua then reaches each object by its name here, as
+# vc.<name>. 29-11-2026
+
+# The size the window opens with. 29-11-2026
+width: 1280
+height: 720
+
+window:
+  m_type: vku::window_t
+  m_width: !ref width
+  m_height: !ref height
+  m_name: "bar-like"
+# The layer that checks every call of Vulkan is asked for only in a test run, because it
+# costs several milliseconds in every frame. 01-12-2026
+inst:
+  m_type: bl::instance_t
+  m_app_name: "bar-like"
+  m_engine_name: "bar-like"
+  m_extensions: ["VK_EXT_debug_utils"]
+  m_checking_layers: ["VK_LAYER_KHRONOS_validation"]
+surf:
+  m_type: vku::surface_t
+  m_window: !ref window
+  m_instance: !ref inst
+dev:
+  m_type: vku::device_t
+  m_instance: !ref inst
+  m_surface: !ref surf
+cp:
+  m_type: vku::cmdpool_t
+  m_device: !ref dev
+
+# The swapchain is readable so that a test can copy a frame back and save it. 29-11-2026
+swc:
+  m_type: bl::swapchain_t
+  m_device: !ref dev
+  m_surface: !ref surf
+  m_vsync: 1
+  m_readable: 1
+rp:
+  m_type: vku::renderpass_t
+  m_swapchain: !ref swc
+fbs:
+  m_type: vku::framebuffs_t
+  m_renderpass: !ref rp
+
+# Every shape is drawn by the same two shaders, which take a matrix (64 bytes) and a tint
+# (16 bytes) as push constants. 29-11-2026
+shape_vert_spirv:
+  m_shader_type: VKU_SPIRV_VERTEX
+  m_source_path: shaders/shape.vert
+shape_frag_spirv:
+  m_shader_type: VKU_SPIRV_FRAGMENT
+  m_source_path: shaders/shape.frag
+shape_vert:
+  m_type: vku::shader_t
+  m_device: !ref dev
+  m_spirv: !ref shape_vert_spirv
+shape_frag:
+  m_type: vku::shader_t
+  m_device: !ref dev
+  m_spirv: !ref shape_frag_spirv
+pl_lay:
+  m_type: vku::pipeline_layout_t
+  m_device: !ref dev
+  m_desc_set_layouts: []
+  m_push_ranges:
+    - m_stage_flags: VK_SHADER_STAGE_VERTEX_BIT
+      m_offset: 0
+      m_size: 80
+
+# The renderer of src/gl_draw/ replays what the OpenGL layer recorded into pictures of its
+# own. Three of its draws cover a whole picture with another one, and share the vertex shader
+# gl_window: gl_scene puts the scene of bar-like into a picture of OpenGL, gl_ground puts the
+# ground of bar-like alone into the pictures of a target of OpenGL, and gl_window shows the
+# picture of OpenGL's window on the screen. The renderer makes the pipelines for them
+# itself. 02-12-2026
+gl_window_vert_spirv:
+  m_shader_type: VKU_SPIRV_VERTEX
+  m_source_path: shaders/gl_window.vert
+gl_window_frag_spirv:
+  m_shader_type: VKU_SPIRV_FRAGMENT
+  m_source_path: shaders/gl_window.frag
+gl_scene_frag_spirv:
+  m_shader_type: VKU_SPIRV_FRAGMENT
+  m_source_path: shaders/gl_scene.frag
+gl_ground_frag_spirv:
+  m_shader_type: VKU_SPIRV_FRAGMENT
+  m_source_path: shaders/gl_ground.frag
+gl_window_vert:
+  m_type: vku::shader_t
+  m_device: !ref dev
+  m_spirv: !ref gl_window_vert_spirv
+gl_window_frag:
+  m_type: vku::shader_t
+  m_device: !ref dev
+  m_spirv: !ref gl_window_frag_spirv
+gl_scene_frag:
+  m_type: vku::shader_t
+  m_device: !ref dev
+  m_spirv: !ref gl_scene_frag_spirv
+gl_ground_frag:
+  m_type: vku::shader_t
+  m_device: !ref dev
+  m_spirv: !ref gl_ground_frag_spirv
+
+# A vertex of a shape is a position and then a colour, three floats each. 29-11-2026
+shape_input:
+  m_type: vkc::vertex_input_desc_t
+  m_binding: 0
+  m_stride: SIZEOF_VEC_3F + SIZEOF_VEC_3F
+  m_in_rate: VK_VERTEX_INPUT_RATE_VERTEX
+  m_attrs:
+    - m_location: 0
+      m_binding: 0
+      m_format: VK_FORMAT_R32G32B32_SFLOAT
+      m_offset: 0
+    - m_location: 1
+      m_binding: 0
+      m_format: VK_FORMAT_R32G32B32_SFLOAT
+      m_offset: SIZEOF_VEC_3F
+
+# One pipeline draws lines (the grid, the selection rectangle) and one draws triangles (the
+# surface of the ground, the troops). The lines are tested against the depth of what was
+# drawn and write none of their own, so that the picture of depth holds the surface of the
+# ground under the grid and not the grid. 02-12-2026
+pl_lines:
+  m_type: bl::pipeline_t
+  m_width: !ref width
+  m_height: !ref height
+  m_renderpass: !ref rp
+  m_input_desc: !ref shape_input
+  m_topology: VK_PRIMITIVE_TOPOLOGY_LINE_LIST
+  m_shaders: [!ref shape_vert, !ref shape_frag]
+  m_pipeline_layout: !ref pl_lay
+  m_depth_write: 0
+pl_tris:
+  m_type: vku::pipeline_t
+  m_width: !ref width
+  m_height: !ref height
+  m_renderpass: !ref rp
+  m_input_desc: !ref shape_input
+  m_topology: VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST
+  m_shaders: [!ref shape_vert, !ref shape_frag]
+  m_pipeline_layout: !ref pl_lay
+
+# The shapes are written into mesh_staging on the processor and then copied into mesh_vbuff on the
+# card, one after the other. The largest are the two meshes of the surface of the ground, of
+# 590 kilobytes each on the map of Beyond All Reason. 02-12-2026
+mesh_staging:
+  m_type: vkc::cpu_buffer_t
+  m_size: 2097152
+mesh_vbuff:
+  m_type: vku::buffer_t
+  m_device: !ref dev
+  m_size: 2097152
+  m_usage_flags: [VK_BUFFER_USAGE_VERTEX_BUFFER_BIT, VK_BUFFER_USAGE_TRANSFER_DST_BIT]
+  m_sharing_mode: VK_SHARING_MODE_EXCLUSIVE
+  m_memory_flags: VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT
+
+# The push constants of one draw are written here before they are recorded. 29-11-2026
+push_data:
+  m_type: vkc::cpu_buffer_t
+  m_size: 80
+
+# A test copies a frame into this buffer to save it; it holds one frame at the opening size.
+# 29-11-2026
+shot_buff:
+  m_type: vku::buffer_t
+  m_device: !ref dev
+  m_size: 1280 * 720 * 4
+  m_usage_flags: VK_BUFFER_USAGE_TRANSFER_DST_BIT
+  m_sharing_mode: VK_SHARING_MODE_EXCLUSIVE
+  m_memory_flags: [VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT, VK_MEMORY_PROPERTY_HOST_COHERENT_BIT]
+
+img_sem:
+  m_type: vku::sem_t
+  m_device: !ref dev
+draw_sem:
+  m_type: vku::sem_t
+  m_device: !ref dev
+fence:
+  m_type: vku::fence_t
+  m_device: !ref dev
+cbuff:
+  m_type: vku::cmdbuff_t
+  m_cmdpool: !ref cp
+
+main_script:
+  m_type: vc::lua_script_t
+  m_source_path: scripts/main.lua

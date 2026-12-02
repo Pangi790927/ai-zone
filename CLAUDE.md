@@ -55,4 +55,5 @@ How Claude writes in this repo — in comments and prose.
 Above are the general rules. Here, instead, is the per-case documentation, on various subjects. This
 is the only section of this file Claude may modify.
 
-- *EMPTY FOR NOW*
+- `bar-like/bar-like/README.md` -- This README is the entry point of bar-like, a game engine that
+  learns from RecoilEngine; it points to every other README of that project.
