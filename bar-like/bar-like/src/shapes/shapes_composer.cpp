@@ -1,7 +1,6 @@
 #include "shapes_composer.h"
 
-#include <glm/gtc/matrix_transform.hpp>
-#include <glm/gtc/type_ptr.hpp>
+#include <glm/glm.hpp>
 
 /* A brighter line is drawn every this many cells. 29-11-2026 */
 static const int64_t GRID_MAJOR_EVERY = 8;
@@ -140,50 +139,6 @@ static int64_t ground_normal_mesh(void *dst, size_t cap, double x, double z,
     });
 }
 
-/* Adds the two triangles of a four-cornered face, in one shade of grey. 29-11-2026 */
-static void shapes_add_quad(std::vector<shape_vertex_t> &verts, glm::vec3 a, glm::vec3 b,
-        glm::vec3 c, glm::vec3 d, float shade)
-{
-    for (glm::vec3 p : {a, b, c, a, c, d})
-        verts.push_back({{p.x, p.y, p.z}, {shade, shade, shade}});
-}
-
-static int64_t cube_mesh(void *dst, size_t cap) {
-    std::vector<shape_vertex_t> verts;
-    const float l = -0.5f, h = 0.5f;
-    /* Each face has a shade of its own, which is what makes the box read as a solid without any
-    lighting; the colour of a troop multiplies it. 29-11-2026 */
-    shapes_add_quad(verts, {l, 1, l}, {l, 1, h}, {h, 1, h}, {h, 1, l}, 1.00f);
-    shapes_add_quad(verts, {l, 0, l}, {h, 0, l}, {h, 0, h}, {l, 0, h}, 0.35f);
-    shapes_add_quad(verts, {l, 0, h}, {h, 0, h}, {h, 1, h}, {l, 1, h}, 0.80f);
-    shapes_add_quad(verts, {h, 0, l}, {l, 0, l}, {l, 1, l}, {h, 1, l}, 0.55f);
-    shapes_add_quad(verts, {h, 0, h}, {h, 0, l}, {h, 1, l}, {h, 1, h}, 0.68f);
-    shapes_add_quad(verts, {l, 0, l}, {l, 0, h}, {l, 1, h}, {l, 1, l}, 0.62f);
-    return shapes_store(dst, cap, verts);
-}
-
-static int64_t square_mesh(void *dst, size_t cap) {
-    std::vector<shape_vertex_t> verts;
-    const glm::vec3 white(1.0f);
-    shapes_add_line(verts, {0, 0, 0}, {1, 0, 0}, white);
-    shapes_add_line(verts, {1, 0, 0}, {1, 1, 0}, white);
-    shapes_add_line(verts, {1, 1, 0}, {0, 1, 0}, white);
-    shapes_add_line(verts, {0, 1, 0}, {0, 0, 0}, white);
-    return shapes_store(dst, cap, verts);
-}
-
-static void write_rect_mvp(void *dst, double x0, double y0, double x1, double y1, double width,
-        double height)
-{
-    if (!dst)
-        throw vc::except_t("write_rect_mvp needs a place to write to");
-    /* The picture spans -1 to 1 on both axes, from its top left corner. 29-11-2026 */
-    glm::vec3 from(x0 / width * 2.0 - 1.0, y0 / height * 2.0 - 1.0, 0.0);
-    glm::vec3 size((x1 - x0) / width * 2.0, (y1 - y0) / height * 2.0, 1.0);
-    glm::mat4 mvp = glm::scale(glm::translate(glm::mat4(1.0f), from), size);
-    memcpy(dst, glm::value_ptr(mvp), 16 * sizeof(float));
-}
-
 static int64_t shape_vertex_size() {
     return (int64_t)sizeof(shape_vertex_t);
 }
@@ -197,10 +152,6 @@ int shapes_register_meta(vc::virt_state_t *vs) {
                 int64_t, double, vc::ref_t<ground_t>, double, double, double>},
         {"ground_normal_mesh", vc::luaw_function_wrapper<ground_normal_mesh, void *, size_t,
                 double, double, int64_t, double, vc::ref_t<ground_t>>},
-        {"cube_mesh", vc::luaw_function_wrapper<cube_mesh, void *, size_t>},
-        {"square_mesh", vc::luaw_function_wrapper<square_mesh, void *, size_t>},
-        {"write_rect_mvp", vc::luaw_function_wrapper<write_rect_mvp, void *, double, double,
-                double, double, double, double>},
     }));
     return 0;
 }

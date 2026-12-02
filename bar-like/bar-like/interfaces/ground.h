@@ -8,10 +8,10 @@
 VIRT_COMPOSER_REGISTER_TYPE(BL_TYPE_GROUND);
 
 /**
- * ground_t is what the rest of the game asks about the ground. Every part that needs the ground,
- * such as the mover, the camera and later the code bridged from RecoilEngine, asks through this
- * interface and never learns which map answers. A map is a type that derives from it.
- * 30-11-2026
+ * ground_t is what the rest of bar-like asks about the ground. Every part that needs the
+ * ground, such as the camera, the shapes drawn for the ground and the bridge that gives
+ * RecoilEngine its map, asks through this interface and never learns which map answers. A map
+ * is a type that derives from it. 02-12-2026
  *
  * The ground has no edges: any x and z may be asked about.
  */
@@ -34,8 +34,8 @@ struct ground_t : public vc::object_t {
 
 /**
  * ground_register_meta makes `height` callable from Lua on every ground. A map shows it only if
- * its own register_meta ran before this one, so this registration comes after the maps'.
- * 30-11-2026
+ * its own register_meta ran before this one, so this registration comes after the map's.
+ * 02-12-2026
  *
  * @param vs  The state the method is registered in.
  *

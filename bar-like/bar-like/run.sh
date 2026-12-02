@@ -1,50 +1,51 @@
 #!/bin/sh
-# This script builds the game and starts it.
+# This script builds bar-like and starts Beyond All Reason on it, or runs the tests.
 #
-#   ./run.sh                    starts the game of bar-like.
-#   ./run.sh --bar              starts a match of Beyond All Reason, on RecoilEngine's engine
+#   ./run.sh                    starts a match of Beyond All Reason, on RecoilEngine's engine
 #                               inside the program, on the flat map and in the window of
 #                               bar-like. The program is the one that has Recoil's windowed
 #                               flavour on the OpenGL layer of bar-like, which draws the game
-#                               and hands it the keyboard and the mouse.
-#   ./run.sh --test [word]      runs the tests of tests/lua/, each in a program that never
-#                               shows its window, and exits with 1 if any of them failed.
-#   ./run.sh --test-bar [word]  runs the tests of tests/bar/ the same way, each on a match of
-#                               Beyond All Reason, in the older program, which has Recoil's
-#                               flavour without a window and draws the ground alone.
-#   ./run.sh --test-gl [word]   runs the tests of tests/gl/ and of tests/bar/ with the program
-#                               of --bar: the first without a match, on scenes of the layer's
-#                               own, the second on a match, which leaves the counts of the
-#                               OpenGL calls in test_run/gl_calls.txt.
+#                               and hands it the keyboard and the mouse. `./run.sh --bar`
+#                               does the same.
+#   ./run.sh --test-bar [word]  runs the tests of tests/bar/, each on a match of Beyond All
+#                               Reason in a program that never shows its window, and exits
+#                               with 1 if any of them failed. The program is the older one,
+#                               which has Recoil's flavour without a window and draws the
+#                               ground alone.
+#   ./run.sh --test-gl [word]   runs the tests of tests/gl/, of tests/lua/ and of tests/bar/
+#                               the same way, with the program of plain ./run.sh: the first
+#                               on scenes of the layer's own and the second on the ground
+#                               alone, both without a match, and the third on a match, which
+#                               leaves the counts of the OpenGL calls in
+#                               test_run/gl_calls.txt.
 #   ./run.sh --bench [word]     measures how long a frame of a match takes with the program
-#                               of --bar: it runs every file of tests/bench/ twice, on the
-#                               game's default settings and on its lowest graphics preset,
-#                               never showing a window, without the checking of the calls of
-#                               Vulkan, and prints the frames a second and the milliseconds
-#                               of each part of a frame. With BL_BENCH_SIZE=1920x1200 in the
-#                               environment the window is given that size first.
+#                               of plain ./run.sh: it runs every file of tests/bench/ twice,
+#                               on the game's default settings and on its lowest graphics
+#                               preset, never showing a window, without the checking of the
+#                               calls of Vulkan, and prints the frames a second and the
+#                               milliseconds of each part of a frame. With
+#                               BL_BENCH_SIZE=1920x1200 in the environment the window is
+#                               given that size first.
 #
-# A word after --test, --test-bar, --test-gl or --bench keeps only the files whose name
-# contains it. A test of tests/bar/ runs the match of data/recoil/bar_<its name>.txt when
-# that start script exists, and the match of data/recoil/bar_flat.txt otherwise; a file of
-# tests/bench/ does the same with data/recoil/bench_<its name>.txt. The modes with Beyond
-# All Reason need Recoil's engine built first: `make recoil-gl` for --bar and --test-gl, and
-# `make recoil` for --test-bar. The game keeps its settings, and which parts of its
-# interface are switched on, in the directory a match runs in; the tests have directories of
-# their own, apart from the one of --bar, and every test starts from the game's own
-# defaults, so that no test depends on what a match played by hand, or another test, left
-# behind. 02-12-2026
+# A word after --test-bar, --test-gl or --bench keeps only the files whose name contains it.
+# A test of tests/bar/ runs the match of data/recoil/bar_<its name>.txt when that start
+# script exists, and the match of data/recoil/bar_flat.txt otherwise; a file of tests/bench/
+# does the same with data/recoil/bench_<its name>.txt. Recoil's engine is built first:
+# `make recoil` for --test-bar and `make recoil-gl` for everything else. The game keeps its
+# settings, and which parts of its interface are switched on, in the directory a match runs
+# in; the tests have directories of their own, apart from the one of a match that is played,
+# and every test starts from the game's own defaults, so that no test depends on what a
+# match played by hand, or another test, left behind. 02-12-2026
 
 cd "$(dirname "$0")" || exit 1
-make -j"$(nproc)" || exit 1
 
 # Recoil looks for games, for maps and for its own base content in one directory, and writes
 # there. The directory is made under build/, with links to the clone of the game, to the
 # description of our map, to the base content that Recoil's build made and to the fonts of
-# Recoil, which its windowed flavour does not start without. Each of the two programs with
-# Recoil in it has a directory of its own for its tests, so that what one flavour of Recoil
-# writes there is not read by the other, and --bar has a third, which no test touches.
-# 02-12-2026
+# Recoil, which its windowed flavour does not start without. Each of the two programs has a
+# directory of its own for its tests, so that what one flavour of Recoil writes there is not
+# read by the other, and a match that is played has a third, which no test touches. The
+# program is built first. 02-12-2026
 #   prepare_bar <make target of the program> <directory>
 prepare_bar() {
     run="$2"
@@ -131,7 +132,7 @@ run_benches() {
 }
 
 case "$1" in
-    --bar)
+    ""|--bar)
         prepare_bar with-gl "$(pwd)/build/recoil_run_gl"
         exec ./build/bar-like-gl --bar --isolation --isolation-dir "$run" \
             --write-dir "$run" "$(pwd)/data/recoil/bar_flat.txt"
@@ -144,6 +145,7 @@ case "$1" in
     --test-gl)
         prepare_bar with-gl "$(pwd)/build/recoil_test_gl"
         run_tests glscene tests/gl "$2" ./build/bar-like-gl
+        run_tests lua tests/lua "$2" ./build/bar-like-gl
         run_bar_tests gl "$2" ./build/bar-like-gl
         exit $failed
         ;;
@@ -152,11 +154,9 @@ case "$1" in
         run_benches "$2" ./build/bar-like-gl
         exit $failed
         ;;
-    --test)
-        run_tests lua tests/lua "$2" ./build/a.out
-        exit $failed
-        ;;
     *)
-        exec ./build/a.out "$@"
+        echo "run.sh does not know the argument $1; the head of the script lists the ones" \
+            "it takes." >&2
+        exit 1
         ;;
 esac

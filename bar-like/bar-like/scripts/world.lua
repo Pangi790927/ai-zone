@@ -1,116 +1,167 @@
 --- @file world.lua
---- This module is what the scene asks about the world it shows: the ground, the things that
---- stand on it, how time passes in it and how its things are sent somewhere. One of two worlds
---- answers. The game of bar-like itself is scripts/world_own.lua; Beyond All Reason, played on
---- the engine of RecoilEngine inside the program, is scripts/world_bar.lua, and it is the one
---- used when the program was started with --bar. 01-12-2026
----
---- A thing is whatever stands in a world: a troop of bar-like, or a unit of RecoilEngine. The
---- scene reads `x`, `y`, `z` and `team` of a thing and reads and writes `selected`.
+--- This module is the world the scene shows: the flat map of bar-like, the camera the scene is
+--- drawn from, and the match of Beyond All Reason that RecoilEngine, linked into the program,
+--- plays on that map. It starts the match when the program was started with one, lets Recoil
+--- make one turn of its loop for every drawn frame, reads Recoil's units and brings the camera
+--- to the view Recoil draws its world from. The game draws its units and has an interface of
+--- its own, so the scene of bar-like draws the ground alone, and the keyboard and the mouse
+--- are handed to Recoil. A program that was started without a match shows the ground from
+--- where init puts the camera, and nothing happens in its world; the tests that need no match
+--- run that way. 02-12-2026
 
 local vc = require("virt_composer")
+local input = require("scripts.input")
 
 local world = {}
 
---- The world that answers; init chooses it. 01-12-2026
-local active = nil
+--- The map is flat, this many world units above the height at which Recoil puts the surface of
+--- water. Recoil plays on a rectangle of it that has this many squares along each side; a
+--- square is 8 world units wide. 01-12-2026
+local GROUND_LEVEL = 100
+local MAP_SQUARES = 512
+local SQUARE = 8
+local MAP_SIDE = MAP_SQUARES * SQUARE
 
---- init chooses the world and makes it: its ground and the things it starts with. It is called
---- once, before anything else of this module. 01-12-2026
-function world.init()
-    if vc.app_wants_bar() then
-        active = require("scripts.world_bar")
-    else
-        active = require("scripts.world_own")
+--- Until Recoil has drawn a world, the camera stands beyond one edge of the rectangle, high
+--- enough to see all of it: `x`, `y`, `z` and `pitch` place it, and `znear` and `zfar` are the
+--- nearest and the farthest distance that is drawn. 02-12-2026
+local VIEW = {x = MAP_SIDE / 2, y = GROUND_LEVEL + 2400, z = MAP_SIDE / 2 + 2900, pitch = -0.75,
+        znear = 2.0, zfar = 30000.0}
+
+--- grid is the grid that is drawn on the ground: `x` and `z` of its centre, `half_cells`, how
+--- many cells it reaches to each side, and `cell`, how wide a cell is. It covers the rectangle
+--- Recoil plays on, with a line every 8 squares. 02-12-2026
+world.grid = {x = MAP_SIDE / 2, z = MAP_SIDE / 2, half_cells = MAP_SQUARES / 16, cell = 8 * SQUARE}
+
+--- ground_colour is the colour the surface of the ground is filled with, as {red, green,
+--- blue}, each from 0 to 1 and written the way a screen shows it: one plain grey, the middle
+--- between black and white. Recoil is told the colour too, and gives it wherever the game asks
+--- for a picture of the ground, such as the one its small map shows, so that what the game
+--- draws with that picture matches the ground the scene draws. 02-12-2026
+world.ground_colour = {128 / 255, 128 / 255, 128 / 255}
+
+local ground = nil
+local camera = nil
+local units = {}
+
+--- True once a match was started, and true once Recoil ended it. 02-12-2026
+local started = false
+local ended = false
+
+--- The size of the window that Recoil was last told. 01-12-2026
+local told_width, told_height = 0, 0
+
+--- Tells the OpenGL layer the size of the window when it is not the size told last, and
+--- answers whether it told. Recoil believes its own window has the size the layer was told.
+--- 01-12-2026
+local function tell_window_size()
+    local size = vc.window_size(vc.window)
+    if size[1] == told_width and size[2] == told_height then
+        return false
     end
-    active.init()
+    --- A window without any area, such as a minimised one, keeps the size told before.
+    --- 01-12-2026
+    if size[1] == 0 or size[2] == 0 then
+        return false
+    end
+    told_width, told_height = size[1], size[2]
+    vc.gl_window_size(told_width, told_height)
+    return true
 end
 
---- ground answers the ground of the world, as the functions of the engine take it. 01-12-2026
+--- Answers a camera that stands and looks as VIEW says. 02-12-2026
+local function make_camera()
+    local cam = vc.camera_create()
+    cam.x, cam.y, cam.z = VIEW.x, VIEW.y, VIEW.z
+    cam.pitch = VIEW.pitch
+    cam.znear, cam.zfar = VIEW.znear, VIEW.zfar
+    return cam
+end
+
+--- Starts RecoilEngine with the command line the program was given for it, on the rectangle
+--- of the ground. 02-12-2026
+local function start_match()
+    tell_window_size()
+    if not vc.recoil_start(vc.app_recoil_args(), ground, MAP_SQUARES, MAP_SQUARES,
+            world.ground_colour) then
+        error("RecoilEngine did not start")
+    end
+    --- The player sees one cursor: the one of the window, which follows the mouse however
+    --- long a frame takes, in the shapes the game gives Recoil for it. 01-12-2026
+    if not vc.recoil_window_cursor(true) then
+        error("RecoilEngine did not take the cursor of the window")
+    end
+    --- A test makes no sound: Recoil's master volume is zero for the run, and the volume the
+    --- player chose stays in Recoil's settings file. 01-12-2026
+    if vc.app_is_testing() and not vc.recoil_setting("snd_volmaster", "0") then
+        error("RecoilEngine did not take the setting that silences a test")
+    end
+    started = true
+end
+
+--- init makes the ground and the camera, and starts the match when the program was started
+--- with one. It is called once, before anything else of this module. 02-12-2026
+function world.init()
+    ground = vc.flat_map_create(GROUND_LEVEL)
+    camera = make_camera()
+    if vc.app_wants_bar() then
+        start_match()
+    end
+end
+
+--- ground answers the ground of the world, as the functions of the engine take it.
+--- 02-12-2026
 function world.ground()
-    return active.ground()
+    return ground
 end
 
---- ground_colour answers the colour the surface of the ground is filled with, as {red,
---- green, blue}, each from 0 to 1 and written the way a screen shows it, or nil for a world
---- whose ground has the colour the picture is cleared to. 02-12-2026
-function world.ground_colour()
-    return active.ground_colour
+--- camera answers the camera the scene is drawn from. Once Recoil has drawn a world, every
+--- advance brings it to the view Recoil last drew from; without a match it stays where it is
+--- put. 02-12-2026
+function world.camera()
+    return camera
 end
 
---- things answers the list of the things that stand in the world now. The list can be another
---- one after every advance, so it is asked for where it is used and not kept. 01-12-2026
-function world.things()
-    return active.things()
+--- units answers the handles of the units of the match that were alive at the last advance.
+--- The list is another one after every advance, so it is asked for where it is used and not
+--- kept. 02-12-2026
+function world.units()
+    return units
 end
 
---- boxes answers the list of the things the scene draws, each as a box. A world that draws
---- its things itself answers none. The list can be another one after every advance.
---- 01-12-2026
-function world.boxes()
-    return active.boxes()
+--- advance lets the match make one turn of Recoil's loop, which is one drawn frame of the
+--- game. Recoil keeps its own time, 30 steps of the simulation to a second. While the match
+--- loads, one call lasts many seconds. Without a match the call does nothing. 02-12-2026
+function world.advance()
+    if not started then
+        return
+    end
+    --- A window that changed its size, and what the keyboard and the mouse did since the
+    --- last frame, are told to Recoil before the step, as its own window system would tell
+    --- them. What Recoil asked of the window during the step is done after it. 01-12-2026
+    if tell_window_size() then
+        vc.recoil_window_resized()
+    end
+    input.give_recoil()
+    if not vc.recoil_step() then
+        ended = true
+    end
+    input.serve_recoil()
+    units = vc.recoil_units()
+    --- While Recoil has not drawn a world, as when the match loads, the camera stays where
+    --- it was. 02-12-2026
+    vc.recoil_camera(camera)
 end
 
---- has_interface answers whether the world has an interface of its own, which moves the
---- camera, selects and gives orders. The keys and the mouse of bar-like then steer nothing in
---- it, and the scene is drawn from the camera that look places. 01-12-2026
-function world.has_interface()
-    return active.has_interface
-end
-
---- look lets the world place the camera the scene is drawn from. A world with an interface of
---- its own makes the camera see what its own view sees, once it has a view; any other world
---- leaves the camera where the player put it. It is called after advance, for the frame that
---- is drawn next. 01-12-2026
---- @param cam  The camera the scene is drawn from.
-function world.look(cam)
-    active.look(cam)
-end
-
---- size answers how large a thing is. 01-12-2026
---- @param thing  A thing of the list.
---- @return width, height  The sides of the box around it, in world units; the box is as deep
----         as it is wide.
-function world.size(thing)
-    return active.size(thing)
-end
-
---- advance lets the time of one drawn frame pass in the world. 01-12-2026
---- @param dt  The seconds that passed since the last frame.
-function world.advance(dt)
-    active.advance(dt)
-end
-
---- move sends things to a place on the ground. 01-12-2026
---- @param group  A list of things.
---- @param x, z   The place, in world units.
-function world.move(group, x, z)
-    active.move(group, x, z)
-end
-
---- ended answers whether the world came to an end by itself, so that the game has to stop.
---- 01-12-2026
+--- ended answers whether the match came to an end by itself, so that the program has to stop.
+--- 02-12-2026
 function world.ended()
-    return active.ended()
+    return ended
 end
 
---- stop shuts the world down. It is called once, after the last frame. 01-12-2026
+--- stop shuts RecoilEngine down. It is called once, after the last frame. 02-12-2026
 function world.stop()
-    active.stop()
-end
-
---- view answers where the camera starts and how it moves in this world: a table with `x`, `y`,
---- `z` and `pitch` of the camera, `move_speed` in world units a second, and `znear` and `zfar`,
---- the nearest and the farthest distance that is drawn. 01-12-2026
-function world.view()
-    return active.view
-end
-
---- grid answers the grid that is drawn on the ground: a table with `x` and `z` of its centre,
---- `half_cells`, how many cells it reaches to each side, and `cell`, how wide a cell is.
---- 01-12-2026
-function world.grid()
-    return active.grid
+    vc.recoil_stop()
 end
 
 return world

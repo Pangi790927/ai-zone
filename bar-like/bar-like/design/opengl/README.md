@@ -183,7 +183,7 @@ translate.
 - 01-12-2026: The checking layer of Vulkan is on in a test run only.
 - 01-12-2026: In the world of BAR the camera is Recoil's: the mouse and the keys go to BAR, whose
   own interface moves the camera, selects and gives orders, and the scene of bar-like is drawn from
-  Recoil's view. In the game of bar-like itself nothing changes.
+  Recoil's view.
 - 01-12-2026: The scene of bar-like is drawn by its own renderer into a picture of its own, and is
   put into OpenGL's picture, colour and depth, at the moment Recoil asks for its ground.
 - 01-12-2026: The bridge keeps Recoil's camera as it is when the ground is asked for, and the camera
@@ -205,10 +205,8 @@ translate.
   world of BAR the Escape key belongs to BAR.
 - 02-12-2026: A draw from buffers made while a stored drawing is open is kept in it with its
   vertices, as OpenGL keeps it.
-- 02-12-2026: The ground of bar-like has a filled surface under its grid lines in both worlds. Its
-  colour is the world's to say: the colour the picture is cleared to in the world of bar-like, and a
-  plain grey in the world of BAR, set in `scripts/world_bar.lua`, which is also the map's
-  `$minimap`.
+- 02-12-2026: The ground of bar-like has a filled surface under its grid lines. Its colour is a
+  plain grey, set in `scripts/world.lua`, which is also the map's `$minimap`.
 - 02-12-2026: The ground drawer of bar-like does what Recoil's own drawer does in the pass the
   player sees. It keeps Recoil's pictures of the unlit ground, clears them in every frame and has
   the ground of bar-like put into them: depth, the way the ground faces, its colour and plain values

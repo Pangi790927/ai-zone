@@ -1,10 +1,10 @@
 --- @file shapes.lua
 --- This test draws plain shapes with the old style of OpenGL, through the OpenGL layer of
 --- bar-like and without a match, and reads the saved frames to check that each shape appears
---- at the pixels OpenGL puts it at, over the game's own picture: a triangle, a square given as
+--- at the pixels OpenGL puts it at, over the scene of bar-like: a triangle, a square given as
 --- a quad, a rectangle, a line loop, stippled lines, and squares that culling keeps or leaves
 --- out. Places are named as OpenGL names them, by column and by row counted from the bottom.
---- 01-12-2026
+--- 02-12-2026
 
 local harness = require("tests.harness")
 

@@ -9,10 +9,10 @@ local harness = require("tests.harness")
 --- A red square of half opacity lies over the right half of a blue one. Both are drawn by
 --- OpenGL into the picture of its window, which keeps the numbers OpenGL wrote, so the two mix
 --- as OpenGL mixes them: half of 255 red and half of 255 blue, which is 128 of each to within
---- rounding. The game's own picture is in that picture too, as the numbers a screen shows, so
+--- rounding. The scene of bar-like is in that picture too, as the numbers a screen shows, so
 --- where the red square lies over it the mix is OpenGL's as well: half of 255 red and half of
---- what the game drew there. That is checked along two rows of the square, which cross the
---- sky of the game's picture and lines of its grid. 01-12-2026
+--- what the scene has there. That is checked along two rows of the square, which cross what
+--- lies beyond the ground, the ground and lines of its grid. 02-12-2026
 local function check_blend(game, plain)
     local picture = harness.gl_scene(game, "blend")
     harness.gl_pixel_is(picture, 150, 500, {0, 0, 255}, "the blue square alone")
@@ -22,7 +22,7 @@ local function check_blend(game, plain)
         for x = 305, 395, 3 do
             local pr, pg, pb = harness.gl_pixel(plain, x, y)
             harness.gl_pixel_is(picture, x, y, {(255 + pr) / 2, pg / 2, pb / 2},
-                    "red of half opacity over the game's picture")
+                    "red of half opacity over the scene of bar-like")
         end
     end
 end

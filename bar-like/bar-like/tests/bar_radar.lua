@@ -44,7 +44,7 @@ end
 --- @param x, z       The place of the ground, in world units.
 function radar.choose_radar(game, script, commander, x, z)
     local width, height = game.input.window_size()
-    local at = game.camera_ctl.cam:project(commander.x, commander.y + commander.height / 2,
+    local at = game.world.camera():project(commander.x, commander.y + commander.height / 2,
             commander.z, width, height)
     harness.click(game, vc.GLFW_MOUSE_BUTTON_LEFT, at[1], at[2])
     local selected = harness.frames_until(game, 10, function()
@@ -53,7 +53,7 @@ function radar.choose_radar(game, script, commander, x, z)
     harness.check(selected, "a click on the commander selects it")
     local cursors = game.input.window_served().cursor_changes
     harness.click(game, vc.GLFW_MOUSE_BUTTON_LEFT, RADAR_CELL[1], RADAR_CELL[2])
-    harness.frames(game, 5, 0.016)
+    harness.frames(game, 5)
     radar.point_at(game, script, x, z)
     harness.check(game.input.window_served().cursor_changes > cursors,
             "the cursor gets another picture when the radar tower is chosen")
@@ -63,9 +63,9 @@ end
 --- radar spread there. 02-12-2026
 function radar.point_at(game, script, x, z)
     local width, height = game.input.window_size()
-    local at = game.camera_ctl.cam:project(x, ground.LEVEL, z, width, height)
+    local at = game.world.camera():project(x, ground.LEVEL, z, width, height)
     script.mouse = {math.floor(at[1]) + 0.5, math.floor(at[2]) + 0.5}
-    harness.frames(game, 90, 0.016)
+    harness.frames(game, 90)
 end
 
 --- check_sheet_covers checks, in a frame of a view that lies inside the reach of the chosen
@@ -237,7 +237,7 @@ end
 --- @param commander        The player's commander.
 function radar.check_unit_untinted(game, before, picture, commander)
     local width, height = game.input.window_size()
-    local at = game.camera_ctl.cam:project(commander.x, commander.y + commander.height / 2,
+    local at = game.world.camera():project(commander.x, commander.y + commander.height / 2,
             commander.z, width, height)
     local px, py = math.floor(at[1]), math.floor(at[2])
     local body = mean_greenness(picture, px, py) - mean_greenness(before, px, py)

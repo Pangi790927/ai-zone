@@ -18,8 +18,12 @@ This directory holds the assets of the game and anything else that counts as dat
 |                          | units three more times; `run.sh --bench` measures the frames of that  |
 |                          | fight.                                                                |
 | `recoil/bar_flat.txt`    | This is the start script that RecoilEngine reads to start a match of  |
-|                          | Beyond All Reason on the flat map of bar-like; `run.sh --bar` gives   |
-|                          | it to the engine.                                                     |
+|                          | Beyond All Reason on the flat map of bar-like; `run.sh` gives it to   |
+|                          | the engine.                                                           |
+| `recoil/layouts/`        | Each file in it lists the units of a base that was built by hand in a |
+|                          | match, as the game listed them: the kind of each unit, its team, its  |
+|                          | place and the way it faces. A start script that gives the units can   |
+|                          | be made from such a list; nothing makes one yet.                      |
 | `recoil/maps/`           | Each directory in it describes a map of bar-like to RecoilEngine, in  |
 |                          | the form Recoil reads the description of any map. `bar_like_flat.sdd` |
 |                          | is the flat map: its name, that explosions do not dig into it, and    |

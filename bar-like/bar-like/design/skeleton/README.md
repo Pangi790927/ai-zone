@@ -10,11 +10,11 @@ The game builds, starts and passes its tests. 29-11-2026
 
 | Item                        | What it does                                         | State |
 |-----------------------------|------------------------------------------------------|-------|
-| `run.sh`                    | The script runs `make` and then starts               | works |
-|                             | `./build/a.out`; with `--test` it runs the tests     |       |
-|                             | instead. With `--bar` and `--test-bar` it does the   |       |
-|                             | same with the program that has RecoilEngine in it,   |       |
-|                             | on a match of Beyond All Reason.                     |       |
+| `run.sh`                    | The script builds the program with the OpenGL layer  | works |
+|                             | and starts Beyond All Reason on it; with             |       |
+|                             | `--test-gl`, `--test-bar` or `--bench` it runs the   |       |
+|                             | tests or the measurements instead, never showing a   |       |
+|                             | window.                                              |       |
 | `makefile`                  | The makefile builds the game and the sources of      | works |
 |                             | utils it needs into `build/`, following the          |       |
 |                             | makefiles of `~/workspace/math_writer`.              |       |
@@ -30,8 +30,9 @@ The game builds, starts and passes its tests. 29-11-2026
 |                             | objects are declared in yaml and driven from Lua.    |       |
 | `includes/general_macros.h` | The header holds the macros that the whole project   | empty |
 |                             | uses.                                                |       |
-| `tests/`                    | A test is a Lua file run by the program itself with  | works |
-|                             | `--test`, which never shows the window.              |       |
+| `tests/`                    | A test is a Lua file run by the program itself when  | works |
+|                             | it is started with `--test <file>`, which never      |       |
+|                             | shows the window.                                    |       |
 
 ## Open points
 

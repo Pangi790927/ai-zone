@@ -29,14 +29,14 @@ local given = {}
 
 --- Runs one frame and saves it under a name. 01-12-2026
 local function shot(game, name)
-    harness.frames(game, 1, 0.016, vc.app_root() .. "/test_run/bar_play_" .. name .. ".ppm")
+    harness.frames(game, 1, vc.app_root() .. "/test_run/bar_play_" .. name .. ".ppm")
 end
 
 --- Finds the units of the player's team when the match begins: the commander, which is the
 --- tallest of them, and the given ones. 01-12-2026
 local function find_own_units(game)
     local own = {}
-    for _, unit in ipairs(game.world.things()) do
+    for _, unit in ipairs(game.world.units()) do
         if unit.team == 0 then
             own[#own + 1] = unit
         end
@@ -50,7 +50,7 @@ end
 --- @param y  The height of the place; the level of the ground when it is left out.
 local function pixel_of(game, x, z, y)
     local width, height = game.input.window_size()
-    local at = game.camera_ctl.cam:project(x, y or ground.LEVEL, z, width, height)
+    local at = game.world.camera():project(x, y or ground.LEVEL, z, width, height)
     return at[1], at[2]
 end
 
@@ -62,7 +62,7 @@ end
 --- Answers the place of the ground that is drawn at a pixel, as x and z. 01-12-2026
 local function ground_under(game, px, py)
     local width, height = game.input.window_size()
-    local at = game.camera_ctl.cam:ground_point(px, py, width, height, game.world.ground())
+    local at = game.world.camera():ground_point(px, py, width, height, game.world.ground())
     return at[1], at[2]
 end
 
@@ -114,7 +114,7 @@ function play.start(game, script)
     script.mouse = {AIM[1], AIM[2]}
     local deadline = vc.time() + WAIT
     while vc.recoil_frame() < READY_STEPS and vc.time() < deadline and not game.world.ended() do
-        harness.frames(game, 1, 0.016)
+        harness.frames(game, 1)
     end
     harness.check(vc.recoil_frame() >= READY_STEPS, "the match made its first steps")
     find_own_units(game)
@@ -161,7 +161,7 @@ end
 --- cursor is shown again and the mouse is put in the middle of the window, where a script's
 --- mouse then is. 01-12-2026
 function play.check_middle_button(game, script)
-    local cam = game.camera_ctl.cam
+    local cam = game.world.camera()
     local width, height = game.input.window_size()
     local warps = game.input.window_served().warps
     settle(game)
@@ -173,7 +173,7 @@ function play.check_middle_button(game, script)
     local x = cam.x
     for step = 1, 10 do
         script.mouse = {AIM[1] + 200 + step * 8, AIM[2] - 100}
-        harness.frames(game, 1, 0.016)
+        harness.frames(game, 1)
     end
     ground.wait_for_camera(game)
     print(string.format("play middle button: the held mouse took the eye from x %.0f to %.0f",
@@ -199,10 +199,10 @@ end
 --- wheel brings it down toward the ground. The arrows then bring the commander to the aimed
 --- place of the window. 01-12-2026
 function play.check_camera(game, script)
-    local cam = game.camera_ctl.cam
+    local cam = game.world.camera()
     local x, y, z = cam.x, cam.y, cam.z
     script.keys[vc.GLFW_KEY_UP] = true
-    harness.frames(game, 20, 0.016)
+    harness.frames(game, 20)
     script.keys[vc.GLFW_KEY_UP] = nil
     harness.check(ground.wait_for_camera(game), "the camera rests after the up arrow")
     print(string.format("play camera: the up arrow took the eye from z %.0f to %.0f", z, cam.z))
@@ -211,7 +211,7 @@ function play.check_camera(game, script)
 
     x, z = cam.x, cam.z
     script.keys[vc.GLFW_KEY_LEFT] = true
-    harness.frames(game, 20, 0.016)
+    harness.frames(game, 20)
     script.keys[vc.GLFW_KEY_LEFT] = nil
     harness.check(ground.wait_for_camera(game), "the camera rests after the left arrow")
     print(string.format("play camera: the left arrow took the eye from x %.0f to %.0f", x,
@@ -228,7 +228,7 @@ function play.check_camera(game, script)
         end
         script.mouse = {unit_pixel(game, commander)}
         script.wheel = 1
-        harness.frames(game, 4, 0.016)
+        harness.frames(game, 4)
     end
     harness.check(ground.wait_for_camera(game), "the camera rests after the wheel")
     print(string.format("play camera: the wheel took the eye from the height %.0f to %.0f", y,
@@ -301,15 +301,15 @@ end
 --- building of the build menu and then a click on the ground makes the commander build
 --- there, so that a unit under construction appears at that place. 01-12-2026
 function play.check_build(game, script)
-    local before = #game.world.things()
+    local before = #game.world.units()
     local cursors = game.input.window_served().cursor_changes
     harness.click(game, vc.GLFW_MOUSE_BUTTON_LEFT, 32, 436)
-    harness.frames(game, 5, 0.016)
+    harness.frames(game, 5)
 
     local site_x, site_z = commander.x - 80, commander.z + 40
     local site_px, site_py = pixel_of(game, site_x, site_z)
     script.mouse = {site_px, site_py}
-    harness.frames(game, 3, 0.016)
+    harness.frames(game, 3)
     shot(game, "build_chosen")
     harness.check(window_served(game, "with a building chosen").cursor_changes > cursors,
             "the cursor of the window gets another picture when a building is chosen")
@@ -318,7 +318,7 @@ function play.check_build(game, script)
 
     local built = nil
     frames_until(game, 300, function()
-        for _, unit in ipairs(game.world.things()) do
+        for _, unit in ipairs(game.world.units()) do
             if unit.being_built then
                 built = unit
             end
@@ -326,7 +326,7 @@ function play.check_build(game, script)
         return built ~= nil
     end)
     harness.check(built ~= nil, "a unit under construction appears after the build menu and "
-            .. "the ground were clicked: the match has " .. #game.world.things() .. " units, "
+            .. "the ground were clicked: the match has " .. #game.world.units() .. " units, "
             .. "it had " .. before)
     if built then
         local off = math.sqrt((built.x - site_x) ^ 2 + (built.z - site_z) ^ 2)
@@ -334,7 +334,7 @@ function play.check_build(game, script)
                 .. "from the clicked place", off))
         harness.check(off < 24, "the unit under construction stands at the clicked place")
     end
-    harness.frames(game, 25, 0.016)
+    harness.frames(game, 25)
     shot(game, "building")
 end
 
@@ -344,14 +344,14 @@ end
 function play.check_keys(game, script)
     harness.check(commander.orders > 0, "the commander has an order while it builds")
     script.keys[vc.GLFW_KEY_G] = true
-    harness.frames(game, 2, 0.016)
+    harness.frames(game, 2)
     script.keys[vc.GLFW_KEY_G] = nil
     harness.check(frames_until(game, 20, function() return commander.orders == 0 end),
             "the stop key empties the orders of the commander: " .. commander.orders)
 
     script.keys[vc.GLFW_KEY_LEFT_CONTROL] = true
     script.keys[vc.GLFW_KEY_E] = true
-    harness.frames(game, 2, 0.016)
+    harness.frames(game, 2)
     script.keys[vc.GLFW_KEY_LEFT_CONTROL] = nil
     script.keys[vc.GLFW_KEY_E] = nil
     local all = frames_until(game, 20, function() return #vc.recoil_selected() >= 4 end)
@@ -372,11 +372,11 @@ end
 function play.check_text(game, script)
     say(game, script, "hello from the keyboard of bar-like", "typing")
     shot(game, "said")
-    local before = #game.world.things()
+    local before = #game.world.units()
     say(game, script, "/give 1 armpw 0 @700,100,700")
-    local given = frames_until(game, 60, function() return #game.world.things() > before end)
+    local given = frames_until(game, 60, function() return #game.world.units() > before end)
     harness.check(given, "a command typed into the chat takes effect: the match has "
-            .. #game.world.things() .. " units, it had " .. before)
+            .. #game.world.units() .. " units, it had " .. before)
     shot(game, "typed_command")
 end
 
@@ -406,12 +406,12 @@ end
 function play.check_rml_menu(game, script)
     local root = vc.app_root() .. "/test_run/bar_play_rml_"
     say(game, script, "/luaui enablewidget CEG Effects Browser")
-    harness.frames(game, 30, 0.016, root .. "folded.ppm")
+    harness.frames(game, 30, root .. "folded.ppm")
     harness.click(game, vc.GLFW_MOUSE_BUTTON_LEFT, 163, 12)
     --- The mouse goes back to the middle at once, because near an edge of the window it
     --- scrolls the camera. 01-12-2026
     script.mouse = {AIM[1], AIM[2]}
-    harness.frames(game, 30, 0.016, root .. "open.ppm")
+    harness.frames(game, 30, root .. "open.ppm")
     local changed, of = changed_pixels(harness.read_ppm(root .. "folded.ppm"),
             harness.read_ppm(root .. "open.ppm"), 10, 40, 180, 220)
     print(string.format("play rml menu: %d of %d pixels below the title bar changed when the "
@@ -419,7 +419,7 @@ function play.check_rml_menu(game, script)
     harness.check(changed > of * 0.5, "a click on a button of the RmlUi window unfolds it")
 
     say(game, script, "/luaui disablewidget CEG Effects Browser")
-    harness.frames(game, 30, 0.016, root .. "closed.ppm")
+    harness.frames(game, 30, root .. "closed.ppm")
     changed, of = changed_pixels(harness.read_ppm(root .. "open.ppm"),
             harness.read_ppm(root .. "closed.ppm"), 10, 40, 180, 220)
     harness.check(changed > of * 0.5, "the RmlUi window is gone once its part of the game is "
@@ -441,7 +441,7 @@ function play.check_leaving(game, script)
     script.keys[vc.GLFW_KEY_LEFT_CONTROL] = true
     script.keys[vc.GLFW_KEY_LEFT_SHIFT] = true
     script.keys[vc.GLFW_KEY_ESCAPE] = true
-    harness.frames(game, 2, 0.016)
+    harness.frames(game, 2)
     script.keys = {}
     harness.check(frames_until(game, 30, function() return game.world.ended() end),
             "the game's own quit, Control and Shift with Escape, ends Recoil")

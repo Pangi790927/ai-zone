@@ -1,94 +1,27 @@
 --- @file input.lua
---- This module answers what the keyboard, the mouse and the window are doing. Every other script
---- asks it instead of asking the window, so that a test can replace the real devices with a
---- script of its own. 29-11-2026
+--- This module stands between the scripts and the keyboard, the mouse and the window. It takes
+--- in what the window received, hands the keyboard and the mouse to RecoilEngine and does to
+--- the window what Recoil asks of it, and answers the size of the window and whether it was
+--- asked to close. A test replaces the real devices with a script of its own here.
+--- 02-12-2026
 
 local vc = require("virt_composer")
 
 local input = {}
 
---- When this is a table, it replaces the keyboard and the mouse: `keys` and `buttons` hold true
---- for what is held down, and `mouse` holds the cursor as {x, y}. A world with an interface of
---- its own also reads these of it: `text`, a text the keyboard types, and `wheel`, the
---- notches the wheel turns away from the player, both of which are taken out once they are
---- handed on; `focused` and `inside`, which are false while the window is without the
---- keyboard or the mouse is not over it; and `close`, which is true once the window was asked
---- to close. A test sets it; the game leaves it nil. 01-12-2026
+--- When this is a table, it replaces the keyboard, the mouse and the window's state: `keys`
+--- and `buttons` hold true for what is held down, and `mouse` holds the cursor as {x, y},
+--- counted from the window's top left corner; `text` is a text the keyboard types and `wheel`
+--- the notches the wheel turns away from the player, both of which are taken out once they
+--- are handed on; `focused` and `inside` are false while the window is without the keyboard
+--- or the mouse is not over it; and `close` is true once the window was asked to close. A
+--- test sets it; the program leaves it nil. 02-12-2026
 input.script = nil
-
---- The state each key had when key_pressed last asked about it, and the same for the mouse
---- buttons and mouse_pressed. 29-11-2026
-local was_down = {}
-local button_was_down = {}
 
 --- poll takes in the events the window received since the last call. It is called once at the
 --- start of every frame. 29-11-2026
 function input.poll()
     vc.glfw_pool_events()
-end
-
---- key_down answers whether a key is held down. 29-11-2026
---- @param key  A key constant, such as vc.GLFW_KEY_W.
---- @return true while the key is held.
-function input.key_down(key)
-    if input.script then
-        return input.script.keys[key] == true
-    end
-    return vc.get_key(vc.window, key) == vc.GLFW_PRESS
-end
-
---- key_pressed answers whether a key went down since the last time it was asked about. It is
---- meant to be asked once per frame for a key. 29-11-2026
---- @param key  A key constant, such as vc.GLFW_KEY_E.
---- @return true on the first call after the key went down, false until it is released and
----         pressed again.
-function input.key_pressed(key)
-    local down = input.key_down(key)
-    local pressed = down and not was_down[key]
-    was_down[key] = down
-    return pressed
-end
-
---- mouse_pos answers where the cursor is in the window. 29-11-2026
---- @return x, y  The place of the cursor, counted from the window's top left corner.
-function input.mouse_pos()
-    if input.script then
-        return input.script.mouse[1], input.script.mouse[2]
-    end
-    local pos = vc.mouse_pos(vc.window)
-    return pos[1], pos[2]
-end
-
---- mouse_down answers whether a mouse button is held down. 29-11-2026
---- @param button  A button constant, such as vc.GLFW_MOUSE_BUTTON_LEFT.
---- @return true while the button is held.
-function input.mouse_down(button)
-    if input.script then
-        return input.script.buttons[button] == true
-    end
-    return vc.mouse_button(vc.window, button) == vc.GLFW_PRESS
-end
-
---- mouse_pressed answers whether a mouse button went down since the last time it was asked
---- about. It is meant to be asked once per frame for a button. 29-11-2026
---- @param button  A button constant, such as vc.GLFW_MOUSE_BUTTON_RIGHT.
---- @return true on the first call after the button went down, false until it is released and
----         pressed again.
-function input.mouse_pressed(button)
-    local down = input.mouse_down(button)
-    local pressed = down and not button_was_down[button]
-    button_was_down[button] = down
-    return pressed
-end
-
---- set_cursor_locked hides the cursor and frees it from the window's edges, or gives it back.
---- A test's script has no cursor, so nothing happens then. 29-11-2026
---- @param locked  True to lock the cursor, false to give it back.
-function input.set_cursor_locked(locked)
-    if input.script then
-        return
-    end
-    vc.set_cursor_mode(vc.window, locked and vc.GLFW_CURSOR_DISABLED or vc.GLFW_CURSOR_NORMAL)
 end
 
 --- The keys that change what another key means. A script that presses one of them together
@@ -234,7 +167,8 @@ function input.serve_recoil()
     end
 end
 
---- window_size answers the size of the window, in the units mouse_pos counts in. 29-11-2026
+--- window_size answers the size of the window, in the units the place of the mouse is
+--- counted in. 02-12-2026
 --- @return width, height
 function input.window_size()
     local size = vc.window_size(vc.window)
@@ -247,12 +181,6 @@ function input.window_closed()
         return input.script.close == true
     end
     return vc.window_should_close(vc.window)
-end
-
---- should_close answers whether the player asked to leave, by closing the window or by pressing
---- Escape. 01-12-2026
-function input.should_close()
-    return input.window_closed() or input.key_down(vc.GLFW_KEY_ESCAPE)
 end
 
 return input

@@ -31,7 +31,7 @@ local USUAL_VIEW = "45"
 local function wait_for_match(game, steps)
     local deadline = vc.time() + WAIT
     while vc.recoil_frame() < steps and vc.time() < deadline and not game.world.ended() do
-        harness.frames(game, 1, 0.016)
+        harness.frames(game, 1)
     end
     harness.check(not game.world.ended(), "the engine goes on")
     harness.check(vc.recoil_frame() >= steps, "the match made its first " .. steps .. " steps")
@@ -58,7 +58,7 @@ local FIGHT = {x = 800, z = 800}
 --- 01-12-2026
 local function save_frame(game, name)
     local path = vc.app_root() .. "/test_run/" .. name .. ".ppm"
-    harness.frames(game, 1, 0.016, path)
+    harness.frames(game, 1, path)
     if not vc.gl_layer_present() then
         return
     end
@@ -82,7 +82,7 @@ return function(game)
     --- points at nothing. 01-12-2026
     harness.start(game).inside = false
     wait_for_match(game, GIVEN_STEPS)
-    local given = #game.world.things()
+    local given = #game.world.units()
     harness.check(given == 10, "the match has two commanders and eight given units: it has "
             .. given)
     if vc.gl_layer_present() then
@@ -92,7 +92,7 @@ return function(game)
     save_frame(game, "bar_gl_effects_fight")
     wait_for_match(game, LATE_STEPS)
     save_frame(game, "bar_gl_effects_late")
-    local left = #game.world.things()
+    local left = #game.world.units()
     print(string.format("effects: %d units were given and %d are left", given, left))
     harness.check(left < given, "some units were destroyed in the fight: " .. left .. " of "
             .. given .. " are left")
@@ -100,7 +100,7 @@ return function(game)
     --- 01-12-2026
     if vc.gl_layer_present() then
         vc.recoil_setting("CamSpringFOV", USUAL_VIEW)
-        harness.frames(game, 2, 0.016)
+        harness.frames(game, 2)
     end
     return harness.passed()
 end

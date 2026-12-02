@@ -17,7 +17,6 @@ that Recoil's own source files read alone. 01-12-2026 */
 #include "bar_like_composer_base.h"
 
 #include "camera_composer.h"
-#include "troop_composer.h"
 #include "ground.h"
 #include "map_composer.h"
 #include "recoil_unit_composer.h"

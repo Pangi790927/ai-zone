@@ -62,7 +62,7 @@ local STARTS = {[0] = {800, 800}, [1] = {3200, 3200}}
 --- Answers the unit of the player's team, which is the first team, or nil when it has none.
 --- The match of this test gives each team one unit, its commander. 01-12-2026
 local function own_commander(game)
-    for _, unit in ipairs(game.world.things()) do
+    for _, unit in ipairs(game.world.units()) do
         if unit.team == 0 then
             return unit
         end
@@ -74,7 +74,7 @@ end
 local function wait_for_match(game, steps)
     local deadline = vc.time() + WAIT
     while vc.recoil_frame() < steps and vc.time() < deadline and not game.world.ended() do
-        harness.frames(game, 1, 0.016)
+        harness.frames(game, 1)
     end
     harness.check(not game.world.ended(), "the engine goes on")
     harness.check(vc.recoil_frame() >= steps, "the match made its first " .. steps .. " steps")
@@ -183,7 +183,7 @@ local function check_replay(game)
     wait_for_match(game, LATE_STEPS - LEVELS_STEPS)
     local levels_before = levels_made()
     wait_for_match(game, LATE_STEPS)
-    harness.frames(game, 1, 0.016, vc.app_root() .. "/test_run/bar_gl_frame.ppm")
+    harness.frames(game, 1, vc.app_root() .. "/test_run/bar_gl_frame.ppm")
     harness.check(game.render.gl_items > 0,
             "a late frame replays draws of OpenGL: it replayed " .. game.render.gl_items)
     local stats = read_frame_stats()
@@ -256,8 +256,8 @@ local function check_units(game)
     --- Recoil's camera glides to the near view by the clock, however many frames are
     --- drawn meanwhile, so the frames are saved once it rests. 02-12-2026
     harness.check(ground.wait_for_camera(game), "Recoil's camera comes to rest at the near view")
-    harness.frames(game, 1, 0.016, path)
-    harness.frames(game, 1, 0.016, after_path)
+    harness.frames(game, 1, path)
+    harness.frames(game, 1, after_path)
     local picture = harness.read_ppm(path)
     local own = own_commander(game)
     harness.check(own ~= nil, "the player has a commander")
@@ -281,7 +281,7 @@ local function check_units(game)
     harness.check(stats["draws passed over for the place of a block in its store over the run"]
             == 0, "no draw is passed over for the place of a block in its store")
     vc.recoil_setting("CamSpringFOV", USUAL_VIEW)
-    harness.frames(game, 2, 0.016)
+    harness.frames(game, 2)
 end
 
 --- Gives Recoil the camera that looks at the whole map from above, which stands at one place
@@ -294,7 +294,7 @@ local function check_overview(game)
     vc.recoil_setting("CamModeName", OVERVIEW_CAMERA)
     harness.check(ground.wait_for_camera(game), "Recoil's camera comes to rest above the map")
     local path = vc.app_root() .. "/test_run/bar_gl_overview.ppm"
-    harness.frames(game, 1, 0.016, path)
+    harness.frames(game, 1, path)
     local picture = harness.read_ppm(path)
     ground.check_grid(game, picture, MAP_SIDE)
     ground.check_map_edge(game, picture, MAP_SIDE)
@@ -316,7 +316,7 @@ local function print_times(game)
         sums[name] = sums[name] + milliseconds
     end
     for _ = 1, TIMED_FRAMES do
-        harness.frames(game, 1, 0.016)
+        harness.frames(game, 1)
         add("one turn of Recoil's loop", game.times.advance * 1000)
         add("drawing the frame of bar-like", game.times.render * 1000)
         add("the replay of OpenGL's frames", game.render.times.replay * 1000)
@@ -333,13 +333,13 @@ local function print_times(game)
     end
 end
 
---- Gives the window another size and checks that the swapchain and Recoil follow it within a
---- second's worth of frames, and that items are replayed at the new size. 01-12-2026
+--- Gives the window another size and checks that the swapchain and Recoil follow it within
+--- 60 frames, and that items are replayed at the new size. 02-12-2026
 local function check_resize(game)
     vc.set_window_size(vc.window, RESIZED[1], RESIZED[2])
     local view, size
     for _ = 1, 60 do
-        harness.frames(game, 1, 0.016)
+        harness.frames(game, 1)
         view, size = vc.recoil_view_size(), vc.swapchain_size(vc.swc)
         if view[1] == RESIZED[1] and size[1] == RESIZED[1] then
             break
@@ -348,7 +348,7 @@ local function check_resize(game)
     harness.check(size[1] == RESIZED[1] and size[2] == RESIZED[2],
             "the swapchain follows the window")
     check_view(game, "after the window changed its size")
-    harness.frames(game, 30, 0.016, vc.app_root() .. "/test_run/bar_gl_resized.ppm")
+    harness.frames(game, 30, vc.app_root() .. "/test_run/bar_gl_resized.ppm")
     harness.check(game.render.gl_items > 0, "items of OpenGL are replayed at the new size")
 end
 
@@ -371,7 +371,7 @@ end
 --- Checks that the scene is drawn from the view Recoil draws its world from, and that this
 --- view shows the player's commander inside the window. 01-12-2026
 local function check_camera(game, unit)
-    local cam = game.camera_ctl.cam
+    local cam = game.world.camera()
     harness.check(cam.given_view, "the camera of the scene sees through Recoil's view")
     local width, height = game.input.window_size()
     local place = cam:project(unit.x, unit.y, unit.z, width, height)
@@ -385,7 +385,7 @@ return function(game)
     harness.start(game).inside = false
     wait_for_match(game, STEPS)
 
-    local units = game.world.things()
+    local units = game.world.units()
     harness.check(#units == 2, "the match has two units: it has " .. #units)
     for _, unit in ipairs(units) do
         check_unit(unit)
@@ -394,7 +394,7 @@ return function(game)
     if own then
         check_camera(game, own)
     end
-    harness.frames(game, 1, 0.016, vc.app_root() .. "/test_run/bar_scene.ppm")
+    harness.frames(game, 1, vc.app_root() .. "/test_run/bar_scene.ppm")
     if vc.gl_layer_present() then
         --- The game keeps the view of a match for the next one, so the usual view is asked
         --- for, whatever a match before left. 01-12-2026

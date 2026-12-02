@@ -26,11 +26,11 @@ view.USUAL_CAMERA = "spring"
 function view.start(game)
     local deadline = vc.time() + WAIT
     while vc.recoil_frame() < READY_STEPS and vc.time() < deadline and not game.world.ended() do
-        harness.frames(game, 1, 0.016)
+        harness.frames(game, 1)
     end
     harness.check(vc.recoil_frame() >= READY_STEPS, "the match made its first steps")
     local commander = nil
-    for _, unit in ipairs(game.world.things()) do
+    for _, unit in ipairs(game.world.units()) do
         if unit.team == 0 and (not commander or unit.height > commander.height) then
             commander = unit
         end
@@ -43,16 +43,16 @@ end
 --- @param name  The name of the file, without its ending.
 function view.shot(game, name)
     local path = vc.app_root() .. "/test_run/" .. name .. ".ppm"
-    harness.frames(game, 1, 0.016, path)
+    harness.frames(game, 1, path)
     return harness.read_ppm(path)
 end
 
 --- Presses and releases a key, a frame for each. 02-12-2026
 local function tap(game, script, key)
     script.keys[key] = true
-    harness.frames(game, 1, 0.016)
+    harness.frames(game, 1)
     script.keys[key] = nil
-    harness.frames(game, 1, 0.016)
+    harness.frames(game, 1)
 end
 
 --- say opens the chat of the game with Enter, types a line and sends it with Enter. A line
@@ -63,14 +63,14 @@ end
 ---                yet sent.
 function view.say(game, script, line, typed)
     tap(game, script, vc.GLFW_KEY_ENTER)
-    harness.frames(game, 3, 0.016)
+    harness.frames(game, 3)
     script.text = line
-    harness.frames(game, 3, 0.016)
+    harness.frames(game, 3)
     if typed then
         typed()
     end
     tap(game, script, vc.GLFW_KEY_ENTER)
-    harness.frames(game, 5, 0.016)
+    harness.frames(game, 5)
 end
 
 --- use_camera gives Recoil one of its cameras and lets it come to rest. 02-12-2026
@@ -84,7 +84,7 @@ end
 --- 02-12-2026
 function view.pixel_of(game, x, z)
     local width, height = game.input.window_size()
-    local at = game.camera_ctl.cam:project(x, ground.LEVEL, z, width, height)
+    local at = game.world.camera():project(x, ground.LEVEL, z, width, height)
     return at[1], at[2]
 end
 
@@ -95,7 +95,7 @@ end
 --- @param notch   1 to bring the camera down and -1 to take it up.
 --- @param level   The height over the ground, in world units.
 function view.zoom(game, script, x, z, notch, level)
-    local cam = game.camera_ctl.cam
+    local cam = game.world.camera()
     script.inside = true
     for _ = 1, 60 do
         if (cam.y - ground.LEVEL - level) * notch < 0 then
@@ -103,7 +103,7 @@ function view.zoom(game, script, x, z, notch, level)
         end
         script.mouse = {view.pixel_of(game, x, z)}
         script.wheel = notch
-        harness.frames(game, 4, 0.016)
+        harness.frames(game, 4)
     end
     ground.wait_for_camera(game)
     print(string.format("view: the eye stands %.0f world units above the ground",
@@ -124,7 +124,7 @@ function view.look(game, script, x, z, aim, name)
         return view.pixel_of(game, x, z)
     end)
     script.inside = false
-    harness.frames(game, 30, 0.016)
+    harness.frames(game, 30)
     return view.shot(game, name)
 end
 

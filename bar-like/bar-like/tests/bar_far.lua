@@ -53,7 +53,7 @@ end
 --- eye: all of it up to where the fog begins, none from where the fog ends. 02-12-2026
 --- @param fog  The fog, as {start, finish}: parts of the farthest distance the camera draws.
 local function seen_through(game, fog, x, y, z)
-    local cam = game.camera_ctl.cam
+    local cam = game.world.camera()
     local way = math.sqrt((x - cam.x) ^ 2 + (y - cam.y) ^ 2 + (z - cam.z) ^ 2)
     local start, finish = fog[1] * cam.zfar, fog[2] * cam.zfar
     return math.max(0, math.min(1, (finish - way) / (finish - start)))
@@ -73,7 +73,7 @@ end
 --- @return unit, beside  The two colours, each as three numbers.
 function far.look_at_unit(game, picture, unit)
     local width, height = game.input.window_size()
-    local cam = game.camera_ctl.cam
+    local cam = game.world.camera()
     local middle = cam:project(unit.x, unit.y + unit.height / 2, unit.z, width, height)
     local edge = cam:project(unit.x + unit.radius, unit.y + unit.height / 2, unit.z, width,
             height)

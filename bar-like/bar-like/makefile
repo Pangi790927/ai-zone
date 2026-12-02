@@ -1,8 +1,8 @@
-# This makefile builds the game into build/a.out. It follows the makefiles of
-# ~/workspace/math_writer, except that every object file goes under build/obj/, the objects of
-# utils included, so nothing is written into the utils directory. 29-11-2026
+# This makefile builds the two programs of bar-like, each with the engine of RecoilEngine linked
+# into it: build/bar-like-gl, which plain `make` builds, and build/bar-like-recoil. It follows
+# the makefiles of ~/workspace/math_writer, except that every object file goes under build/,
+# the objects of utils included, so nothing is written into the utils directory. 02-12-2026
 
-NAME      := build/a.out
 OBJ_DIR   := build/obj
 UTILS     := ../../../utils
 
@@ -43,11 +43,10 @@ LIBS += -lMachineIndependent -lGenericCodeGen
 endif
 LIBS += -Wl,--end-group
 
-# The files of src/recoil/ are the bridge to RecoilEngine, all but recoil_absent.cpp. They read
-# Recoil's headers, so they are compiled as Recoil's code is, by a rule of their own further
-# down, and only the program that has Recoil in it is linked with them. 30-11-2026
-ABSENT_OBJ  := ${OBJ_DIR}/src/recoil/recoil_absent.o
-BRIDGE_SRCS := $(filter-out src/recoil/recoil_absent.cpp,$(wildcard src/recoil/*.cpp))
+# The files of src/recoil/ are the bridge to RecoilEngine. They read Recoil's headers, so they
+# are compiled as Recoil's code is, by a rule of their own further down, once for each flavour
+# of Recoil. 02-12-2026
+BRIDGE_SRCS := $(wildcard src/recoil/*.cpp)
 BRIDGE_OBJS := $(BRIDGE_SRCS:%.cpp=${OBJ_DIR}/%.o)
 
 # The files of src/gl/ are the OpenGL layer of bar-like, all but gl_absent.cpp. They are
@@ -79,13 +78,15 @@ RECOIL_BUILD := build/recoil_cmake
 RECOIL_OPTS  := -DCMAKE_BUILD_TYPE=RELEASE -DCMAKE_CXX_FLAGS=-g1 -DAI_TYPES=NONE
 RECOIL_OPTS  += -DCMAKE_CXX_COMPILER_LAUNCHER=$(abspath recoil_seams/cxx_launcher.sh)
 
+# These directories hold the object files that are compiled against Recoil's headers: the ones
+# of Recoil's build, and the ones of ours, of which a directory is named only once it exists.
+# 02-12-2026
+STALE_DIRS    = ${RECOIL_BUILD} $(wildcard ${OBJ_DIR} ${GL_OBJ_DIR})
+
 DEPS       := $(ALL_OBJS:.o=.d) $(BRIDGE_OBJS:.o=.d) ${OBJ_DIR}/recoil/LuaUser.d
 DEPS       += $(wildcard ${OBJ_DIR}/recoil/luasocket/*.d)
 
-all: ${NAME}
-
-${NAME}: ${ALL_OBJS}
-	${CXX} ${CXX_FLAGS} ${ALL_OBJS} ${LIBS} -o $@
+all: with-gl
 
 ${ALL_OBJS}: makefile
 
@@ -111,22 +112,25 @@ ${UTILS_OBJS}:${OBJ_DIR}/utils/%.o:${UTILS}/%.cpp
 
 # `make recoil` builds Recoil's engine without a window, and Recoil's sound library, which that
 # engine leaves out and bar-like keeps. It goes on past a file that fails, so that one run shows
-# everything that does not build yet. A changed copy under recoil/ that is newer than its object
-# file has that object file removed first, because Recoil's build does not watch the copies.
-# The last step of Recoil's build links Recoil's own program and always fails, because that
-# program has no Lua in it; the failure is passed over, and a check of ours then tells whether
-# everything bar-like links was built. `make with-recoil` links it into the game. 01-12-2026
+# everything that does not build yet. An object file that was compiled before a copy under
+# recoil/ was added or edited is removed first, because no build learns of a new copy by
+# itself. The last step of Recoil's build links Recoil's own program and always fails, because
+# that program has no Lua in it; the failure is passed over, and a check of ours then tells
+# whether everything bar-like links was built. `make with-recoil` links it into
+# build/bar-like-recoil. 02-12-2026
 recoil:
 	cmake -S ${RECOIL_DIR} -B ${RECOIL_BUILD} ${RECOIL_OPTS}
-	recoil_seams/drop_stale.sh ${RECOIL_BUILD}
+	recoil_seams/drop_stale.sh ${STALE_DIRS}
 	-${MAKE} -C ${RECOIL_BUILD} -k engine-headless sound
 	recoil_seams/check_built.sh ${RECOIL_BUILD}
 
-# The program with RecoilEngine in it is build/bar-like-recoil. The bridge is compiled with the
-# switches that Recoil's build wrote for its own engine, read from that build, and goes through
-# the same launcher as Recoil's files. The program is then linked from our object files, the
-# bridge, and what recoil_seams/link_args.sh lists of Recoil's build. `make recoil` comes first.
-# 30-11-2026
+# The program build/bar-like-recoil has Recoil's flavour without a window in it and no OpenGL
+# layer, for which src/gl/gl_absent.cpp stands in. The bridge is compiled with the switches
+# that Recoil's build wrote for its own engine, read from that build, and goes through the
+# same launcher as Recoil's files. The program is then linked from our object files, the
+# bridge, and what recoil_seams/link_args.sh lists of Recoil's build, once a check of ours
+# finds that none of them was compiled from Recoil's original of a file that recoil/ holds a
+# copy of. `make recoil` comes first. 02-12-2026
 RECOIL_NAME     := build/bar-like-recoil
 RECOIL_HEADLESS := ${RECOIL_BUILD}/rts/builds/headless/CMakeFiles/engine-headless.dir
 RECOIL_FLAGS    := $(shell sed -n \
@@ -193,7 +197,8 @@ recoil_parts = $(filter %.o %.a,$(shell recoil_seams/link_args.sh ${RECOIL_BUILD
 with-recoil: ${RECOIL_NAME}
 
 ${RECOIL_NAME}: ${ALL_OBJS} ${RECOIL_OURS} $(call recoil_parts,headless)
-	${CXX} ${CXX_FLAGS} $(filter-out ${ABSENT_OBJ},${ALL_OBJS}) ${RECOIL_OURS} \
+	recoil_seams/check_copies.sh ${RECOIL_BUILD} ${OBJ_DIR}
+	${CXX} ${CXX_FLAGS} ${ALL_OBJS} ${RECOIL_OURS} \
 		$$(recoil_seams/link_args.sh ${RECOIL_BUILD}) ${LIBS} -o $@
 
 # `make recoil-gl` builds Recoil's windowed flavour, the target engine-legacy of its build, as
@@ -201,7 +206,7 @@ ${RECOIL_NAME}: ${ALL_OBJS} ${RECOIL_OURS} $(call recoil_parts,headless)
 # either, and the same check tells whether everything bar-like links was built. 01-12-2026
 recoil-gl:
 	cmake -S ${RECOIL_DIR} -B ${RECOIL_BUILD} ${RECOIL_OPTS}
-	recoil_seams/drop_stale.sh ${RECOIL_BUILD}
+	recoil_seams/drop_stale.sh ${STALE_DIRS}
 	-${MAKE} -C ${RECOIL_BUILD} -k engine-legacy
 	recoil_seams/check_built.sh ${RECOIL_BUILD} legacy
 
@@ -258,10 +263,12 @@ DEPS    += $(GL_OURS:.o=.d)
 
 with-gl: ${GL_NAME}
 
-# The program is linked under a temporary name, and takes its own name only when a check of
-# ours finds that it can reach neither a window system nor an OpenGL driver. 01-12-2026
+# The program is linked after the same check of the copies as build/bar-like-recoil. It is
+# linked under a temporary name, and takes its own name only when a check of ours finds that
+# it can reach neither a window system nor an OpenGL driver. 02-12-2026
 ${GL_NAME}: ${ALL_OBJS} ${GL_OURS} $(call recoil_parts,legacy)
-	${CXX} ${CXX_FLAGS} $(filter-out ${ABSENT_OBJ} ${GL_ABSENT_OBJ},${ALL_OBJS}) ${GL_OURS} \
+	recoil_seams/check_copies.sh ${RECOIL_BUILD} ${OBJ_DIR} ${GL_OBJ_DIR}
+	${CXX} ${CXX_FLAGS} $(filter-out ${GL_ABSENT_OBJ},${ALL_OBJS}) ${GL_OURS} \
 		$$(recoil_seams/link_args.sh ${RECOIL_BUILD} legacy) ${LIBS} -o $@.unchecked
 	recoil_seams/check_no_window.sh $@.unchecked
 	mv $@.unchecked $@
@@ -270,6 +277,6 @@ ${GL_NAME}: ${ALL_OBJS} ${GL_OURS} $(call recoil_parts,legacy)
 
 clean:
 	rm -rf ${OBJ_DIR} ${GL_OBJ_DIR} build/gen
-	rm -f ${NAME}
+	rm -f ${RECOIL_NAME} ${GL_NAME}
 
 .PHONY: all clean recoil with-recoil recoil-gl with-gl

@@ -13,9 +13,8 @@ The instructions in `../human` prevail over anything written here.
 | `skeleton/`     | The skeleton is what lets the project build, run and be      | works          |
 |                 | tested: the makefile, `run.sh`, the entry point, the Lua     |                |
 |                 | main script and the tests.                                   |                |
-| `scene/`        | The scene is the first thing the game shows: a grid, a       | works in tests |
-|                 | camera with two modes, and small troops that the mouse       |                |
-|                 | selects.                                                     |                |
+| `scene/`        | The scene is what bar-like draws itself: the ground with its | works          |
+|                 | grid, under what Beyond All Reason draws.                    |                |
 | `utils_gaps/`   | The gaps are what bar-like had to add or work around because | listed         |
 |                 | utils does not have it yet; each is a candidate for a        |                |
 |                 | proposal to utils.                                           |                |

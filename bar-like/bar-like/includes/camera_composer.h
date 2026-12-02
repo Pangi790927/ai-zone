@@ -11,7 +11,7 @@ VIRT_COMPOSER_REGISTER_TYPE(BL_TYPE_CAMERA);
 
 /**
  * camera_t is the eye the world is drawn from. It stands at x, y and z, in world units, and it
- * looks along its yaw and pitch. Lua moves and turns it; C++ turns it into matrices. 30-11-2026
+ * looks along its yaw and pitch. Lua places it; C++ turns it into matrices. 02-12-2026
  *
  * x and z span the ground and y points up. The angles are in radians. A yaw of 0 looks toward
  * -z and a growing yaw turns to the right; a pitch of 0 looks level and a growing pitch looks
@@ -49,25 +49,6 @@ struct camera_t : public vc::object_t {
         return std::format("camera_t[{}]: x={} y={} z={} yaw={} pitch={}", (void *)this, x, y, z,
                 yaw, pitch);
     }
-
-    /**
-     * move shifts the camera by distances given in its own horizontal frame. The pitch plays no
-     * part: forward and right stay level with the ground and up is the world's up. 29-11-2026
-     *
-     * @param forward  The distance along the direction the yaw points at.
-     * @param right    The distance to the right of that direction.
-     * @param up       The distance along the world's y.
-     */
-    void move(double forward, double right, double up);
-
-    /**
-     * turn adds to the yaw and to the pitch. The pitch stops just short of straight up and
-     * straight down. 29-11-2026
-     *
-     * @param dyaw    The angle added to the yaw, in radians.
-     * @param dpitch  The angle added to the pitch, in radians.
-     */
-    void turn(double dyaw, double dpitch);
 
     /**
      * see_through makes the camera see the world as another eye does, whose view is given the
@@ -143,7 +124,7 @@ struct camera_t : public vc::object_t {
 /**
  * camera_register_meta makes the camera usable from Lua: vc.camera_create() answers a new camera,
  * and a camera shows x, y, z, yaw, pitch, fov, znear, zfar and given_view as members and
- * move, turn, write_mvp, write_nearer_mvp, project and ground_point as methods. 02-12-2026
+ * write_mvp, write_nearer_mvp, project and ground_point as methods. 02-12-2026
  *
  * @param vs  The state the camera is registered in.
  *

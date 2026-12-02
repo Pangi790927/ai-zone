@@ -1,7 +1,8 @@
 /**
  * @file main.cpp
- * This file is the entry point of the game. It builds the composer state, loads the config that
- * describes the Vulkan objects and the Lua scripts, and then lets Lua run the game. 29-11-2026
+ * This file is the entry point of the program. It builds the composer state, loads the config
+ * that describes the Vulkan objects and the Lua scripts, and then lets Lua run the program.
+ * 02-12-2026
  */
 
 #include <cstdlib>
@@ -10,7 +11,6 @@
 #include "app_composer.h"
 #include "gl_draw_composer.h"
 #include "input_composer.h"
-#include "mover_composer.h"
 #include "recoil_composer.h"
 #include "shapes_composer.h"
 #include "vku_extra_composer.h"
@@ -21,9 +21,9 @@
 project's own. 29-11-2026 */
 static const char *CONFIG_PATH = "data/render.yaml";
 
-/* Registers, on a fresh state, the composer of utils and then every feature of bar-like. The game
-object goes last, because its members reach only the derived types registered before it.
-29-11-2026 */
+/* Registers, on a fresh state, the composer of utils and then every feature of bar-like. The
+ground is registered after the map, which is what makes `height` callable on a map.
+02-12-2026 */
 static int register_all(vc::virt_state_t *vs, const app_options_t *opts) {
     ASSERT_FN(vc::coroutines_register_meta(vs));
     ASSERT_FN(vkc::register_meta(vs));
@@ -31,9 +31,7 @@ static int register_all(vc::virt_state_t *vs, const app_options_t *opts) {
     ASSERT_FN(app_register_meta(vs, opts));
     ASSERT_FN(input_register_meta(vs));
     ASSERT_FN(shapes_register_meta(vs));
-    ASSERT_FN(mover_register_meta(vs));
     ASSERT_FN(camera_register_meta(vs));
-    ASSERT_FN(troop_register_meta(vs));
     ASSERT_FN(map_register_meta(vs));
     ASSERT_FN(ground_register_meta(vs));
     ASSERT_FN(recoil_unit_register_meta(vs));
@@ -43,7 +41,7 @@ static int register_all(vc::virt_state_t *vs, const app_options_t *opts) {
 
 /**
  * lua_main runs the Lua side of the program as a coroutine and ends when it ends: the global
- * `main` for the game, or the global `test_main` with the test's file for a test. 29-11-2026
+ * `main`, or the global `test_main` with the test's file for a test. 02-12-2026
  *
  * @return 0 when the script ended cleanly, and for a test also answered true; -1 otherwise.
  */
@@ -67,7 +65,7 @@ static co::task_t lua_main(vc::virt_state_t *vs, const app_options_t *opts) {
  * co_main is the first task of the program. All the high level logic is in Lua, so it only
  * awaits the Lua main and stops the pool with an error when that failed. 29-11-2026
  *
- * @return 0 when the game ended cleanly.
+ * @return 0 when the Lua main ended cleanly.
  */
 static co::task_t co_main(vc::virt_state_t *vs, const app_options_t *opts) {
     ASSERT_ECOFN(co_await lua_main(vs, opts));
@@ -78,7 +76,7 @@ static co::task_t co_main(vc::virt_state_t *vs, const app_options_t *opts) {
  * main builds the state, parses the config and runs co_main on the state's coroutine pool until
  * the pool has nothing left to do. 29-11-2026
  *
- * @return 0 when the game, or the test, ended cleanly and a non-zero value otherwise.
+ * @return 0 when the run, or the test, ended cleanly and a non-zero value otherwise.
  */
 int main(int argc, char const *argv[])
 {

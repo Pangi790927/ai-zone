@@ -3,10 +3,11 @@
 --- without a match: the stencil test in it, a clearing of a part of it, opaque colours as
 --- OpenGL wrote them, a copy out of it into a texture, the answers to the reading back of
 --- pixels, the depth of the scene of bar-like in it, and that the picture takes a new size of
---- the window. Every scene begins as a frame of RecoilEngine does: the window is cleared and
---- then given the scene of bar-like, so the game's own picture is what shows where OpenGL
---- drew nothing after that. The test reads the saved frames. Places are named as OpenGL names
---- them, by column and by row counted from the bottom. 01-12-2026
+--- the window. Every test scene begins as a frame of RecoilEngine does: the window is cleared
+--- and then given the scene of bar-like, the ground seen from near one of its corners, which
+--- is what shows where OpenGL drew nothing after that. The test reads the saved frames.
+--- Places are named as OpenGL names them, by column and by row counted from the bottom.
+--- 02-12-2026
 
 local vc = require("virt_composer")
 local harness = require("tests.harness")
@@ -34,7 +35,7 @@ end
 
 --- The clearing limited to the box from (550, 350) to (650, 450) gives the middle of the
 --- orange square the colour the clearing names, magenta, as OpenGL clears its window; beside
---- the square the game's own picture stays. 01-12-2026
+--- the square the scene of bar-like stays. 02-12-2026
 local function check_clear_box(game, plain)
     local picture = harness.gl_scene(game, "window_clear_box")
     local kept = {{520, 400}, {680, 400}, {600, 320}, {600, 480}, {548, 348}, {651, 451}}
@@ -82,36 +83,33 @@ end
 --- that shows it is left out as neither ground nor empty. 02-12-2026
 local EDGE = 0.4
 
---- Answers whether the scene drew something at a pixel, named as OpenGL names it: true where
---- the pixel shows the ground or a troop, false where it shows neither, and nil where it
---- shows the ground near its edge. The surface of the ground has the colour of what lies
---- beyond it, so the camera is asked which place of the ground the pixel shows.
---- 02-12-2026
-local function scene_drew(game, plain, x, y)
+--- Answers whether the scene of bar-like drew something at a pixel, named as OpenGL names
+--- it: true where the pixel shows the ground, false where it shows none, and nil where it
+--- shows the ground near its edge. The camera is asked which place of the ground the pixel
+--- shows. 02-12-2026
+local function scene_drew(game, x, y)
     local width, height = game.input.window_size()
-    local grid = game.world.grid()
-    local at = game.camera_ctl.cam:ground_point(x + 0.5, height - 1 - y + 0.5, width, height,
+    local grid = game.world.grid
+    local at = game.world.camera():ground_point(x + 0.5, height - 1 - y + 0.5, width, height,
             game.world.ground())
     local off = math.max(math.abs(at[1] - grid.x), math.abs(at[2] - grid.z))
     local reach = grid.half_cells * grid.cell
     if at[3] ~= 0 and math.abs(off - reach) <= EDGE then
         return nil
     end
-    local r, g, b = harness.gl_pixel(plain, x, y)
-    local er, eg, eb = harness.gl_pixel(plain, 5, plain.height - 5)
-    return (at[3] ~= 0 and off < reach) or r ~= er or g ~= eg or b ~= eb
+    return at[3] ~= 0 and off < reach
 end
 
 --- Checks every seventh pixel of a rectangle of a picture against what the depth of the scene
 --- asks there, and answers how many of those pixels the scene had drawn nothing at. Where it
---- had drawn nothing, the pixel has the colour `over_nothing`; where it had drawn the ground
---- or a troop, the pixel has the colour `over_scene`, or stays as the scene alone has it
---- when that is nil. 02-12-2026
+--- had drawn nothing, the pixel has the colour `over_nothing`; where it had drawn the
+--- ground, the pixel has the colour `over_scene`, or stays as the scene alone has it when
+--- that is nil. 02-12-2026
 local function check_against_scene(game, picture, plain, box, over_nothing, over_scene, what)
     local nothing, wrong = 0, 0
     for y = box[2] + 3, box[4] - 3, 7 do
         for x = box[1] + 3, box[3] - 3, 7 do
-            local drew = scene_drew(game, plain, x, y)
+            local drew = scene_drew(game, x, y)
             if drew ~= nil then
                 local r, g, b = harness.gl_pixel(picture, x, y)
                 local want = not drew and over_nothing or over_scene
@@ -126,12 +124,10 @@ local function check_against_scene(game, picture, plain, box, over_nothing, over
 end
 
 --- The window holds the scene of bar-like with its depth. The cyan rectangle from (370, 320)
---- to (520, 425) is nearer than everything of the scene and hides it all: the blue troops
---- and the ground under them. The yellow rectangle from (570, 210) to (790, 620) lies behind
---- everything the scene draws, so the green and the red troops and the ground with its
---- grid stay as they are in front of it, and it shows only above the far edge of the
---- ground, where the scene drew nothing. A pixel of every such troop is checked by name.
---- 02-12-2026
+--- to (520, 425) is nearer than everything of the scene and hides the ground under it. The
+--- yellow rectangle from (570, 210) to (790, 620) lies behind everything the scene draws,
+--- so the ground with its grid stays as it is in front of it, and it shows only above the
+--- far edge of the ground, where the scene drew nothing. 02-12-2026
 local function check_ground(game, plain)
     local picture = harness.gl_scene(game, "window_ground")
     local near, far = {370, 320, 520, 425}, {570, 210, 790, 620}
@@ -141,19 +137,6 @@ local function check_ground(game, plain)
     local seen = ((far[3] - far[1]) // 7) * ((far[4] - far[2]) // 7)
     harness.check(nothing > seen // 10 and nothing < seen // 2, "the far rectangle shows in "
             .. "part: " .. nothing .. " of about " .. seen .. " pixels looked at")
-    local hidden = 0
-    for _, troop in ipairs(game.troops.list) do
-        local x, y = harness.troop_place(game, troop)
-        x, y = math.floor(x), picture.height - 1 - math.floor(y)
-        if x > far[1] and x < far[3] and y > far[2] and y < far[4] then
-            harness.gl_pixel_same(picture, plain, x, y, "a troop before the far rectangle")
-            local r, g, b = harness.gl_pixel(picture, x, y)
-            harness.check(math.max(r, g, b) - math.min(r, g, b) > 60, "the troop before the "
-                    .. "far rectangle has the colour of its team")
-            hidden = hidden + 1
-        end
-    end
-    harness.check(hidden == 10, "ten troops stand before the far rectangle: " .. hidden)
 end
 
 --- The scene draws a green square for each answer that is as the layer says it is.
@@ -183,13 +166,13 @@ local function check_corner(game, what)
     end
 end
 
---- Gives the window another size and waits, for a second's worth of frames at most, until
---- the swapchain has it. 01-12-2026
+--- Gives the window another size and waits, for 60 frames at most, until the swapchain has
+--- it. 02-12-2026
 local function resize_window(game)
     vc.set_window_size(vc.window, RESIZED[1], RESIZED[2])
     local size
     for _ = 1, 60 do
-        harness.frames(game, 1, 0.016)
+        harness.frames(game, 1)
         size = vc.swapchain_size(vc.swc)
         if size[1] == RESIZED[1] and size[2] == RESIZED[2] then
             break
@@ -201,6 +184,7 @@ end
 
 return function(game)
     harness.start(game)
+    harness.look_from_near(game)
     local plain = harness.gl_scene(game, "empty")
     check_stencil(game, plain)
     check_clear_box(game, plain)

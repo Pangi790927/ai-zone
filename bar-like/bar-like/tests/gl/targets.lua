@@ -46,7 +46,7 @@ local function check_keep(game)
             "the draw into the kept texture and the showing of it are replayed")
 
     local path = "test_run/gl_target_keep_idle.ppm"
-    harness.frames(game, 3, 0.016, path)
+    harness.frames(game, 3, path)
     harness.check(game.render.gl_items == 0,
             "a frame of bar-like without a frame of OpenGL replays nothing")
     harness.gl_pixel_is(harness.read_ppm(path), 432, 132, GREY,

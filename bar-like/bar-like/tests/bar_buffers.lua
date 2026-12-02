@@ -86,7 +86,7 @@ end
 --- @param what    The words that name the picture in the log.
 function buffers.check_alone(game, picture, part, unit, what)
     local width, height = game.input.window_size()
-    local at = game.camera_ctl.cam:project(unit.x, unit.y + unit.height / 2, unit.z, width,
+    local at = game.world.camera():project(unit.x, unit.y + unit.height / 2, unit.z, width,
             height)
     local px, py = math.floor(at[1]), math.floor(at[2])
     local inside = px > part[1] + 6 and px < part[3] - 6 and py > part[2] + 6
@@ -134,7 +134,7 @@ function buffers.check_beyond(game, picture, part, side, beyond, inside, what)
     local width, height = game.input.window_size()
     local row, edge = (part[2] + part[4]) // 2, nil
     for column = part[1], part[3] do
-        local at = game.camera_ctl.cam:ground_point(column + 0.5, row + 0.5, width, height,
+        local at = game.world.camera():ground_point(column + 0.5, row + 0.5, width, height,
                 game.world.ground())
         if at[3] ~= 0 and at[1] > side then
             edge = column

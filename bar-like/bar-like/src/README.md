@@ -14,15 +14,11 @@ features below are what C++ adds for Lua to use.
 |                | on the coroutine pool.                                                          |
 | `app/`         | It reads the command line, hides the window for a test, and gives Lua the time, |
 |                | a variable of the environment and the yield between frames.                     |
-| `input/`       | It gives Lua the mouse, the cursor mode and the window's size and close         |
-|                | request. It keeps the events the window received, or a test's scripted ones,    |
-|                | hands them to RecoilEngine, and serves on the window what Recoil asks of it.    |
-| `camera/`      | It moves and turns the camera and makes its matrices.                           |
-| `troop/`       | It makes troops.                                                                |
-| `mover/`       | It moves troops toward their goals. It is a mock that stands where a real mover |
-|                | and a path finder will be.                                                      |
-| `map/`         | It holds the two maps: the mock, low hills given by a formula, and the flat     |
-|                | one. Neither has edges.                                                         |
+| `input/`       | It gives Lua the window's size and close request. It keeps the events the       |
+|                | window received, or a test's scripted ones, hands them to RecoilEngine, and     |
+|                | serves on the window what Recoil asks of it.                                    |
+| `camera/`      | It holds the camera and makes its matrices.                                     |
+| `map/`         | It holds the flat map, which has one height everywhere and no edges.            |
 | `recoil/`      | It holds the bridge to RecoilEngine, compiled as Recoil's code is.              |
 |                | `recoil_composer.cpp` starts Recoil's engine, lets it make one step at a time,  |
 |                | stops it and reads its units, `recoil_input.cpp` hands it the keyboard and the  |
@@ -31,8 +27,6 @@ features below are what C++ adds for Lua to use.
 |                | its map in, `recoil_ground_drawer.cpp` is the object Recoil asks to draw the    |
 |                | ground, `recoil_log.cpp` lets a test watch Recoil's log, and `recoil_lua51.cpp` |
 |                | makes a Lua state of Recoil look like Lua 5.1 to its scripts.                   |
-|                | `recoil_absent.cpp` stands in for the bridge in the program that is linked      |
-|                | without Recoil.                                                                 |
 | `recoil_unit/` | It gives Lua the bridge to RecoilEngine, and keeps a handle for every unit of   |
 |                | Recoil that is alive. It is compiled as a file of bar-like is.                  |
 | `gl/`          | It holds the OpenGL layer: our own definition of every OpenGL function that     |

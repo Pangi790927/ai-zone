@@ -32,7 +32,7 @@ local PARTS = {"frame", "turn", "in_gl", "draw", "replay", "hand", "wait"}
 local function wait_for_match(game, steps)
     local deadline = vc.time() + WAIT
     while vc.recoil_frame() < steps and vc.time() < deadline and not game.world.ended() do
-        harness.frames(game, 1, 0.016)
+        harness.frames(game, 1)
     end
     harness.check(vc.recoil_frame() >= steps, "the match made its first " .. steps .. " steps")
 end
@@ -57,14 +57,14 @@ local function use_preset(game, script, preset)
     end
     vc.recoil_log_watch("Loading preset")
     view.say(game, script, "/option preset " .. preset)
-    harness.frames(game, SETTLE_FRAMES, 0.016)
+    harness.frames(game, SETTLE_FRAMES)
     harness.check(vc.recoil_log_seen("Loading preset") > 0, "the game loaded the preset")
 end
 
 --- Runs one frame and answers the milliseconds each part of it took. 02-12-2026
 local function timed_frame(game)
     local before = vc.time()
-    harness.frames(game, 1, 0.016)
+    harness.frames(game, 1)
     local times = game.render.times
     return {
         frame = (vc.time() - before) * 1000,
@@ -188,11 +188,11 @@ function bench.measure(game, what)
     if not resized then
         view.shot(game, "bench_" .. what.scene .. "_" .. preset)
     end
-    report(what.scene, preset, frames, #game.world.things(), sums, worst)
+    report(what.scene, preset, frames, #game.world.units(), sums, worst)
     report_counts(counts, frames)
     report_calls(frames)
     vc.recoil_setting("CamSpringFOV", USUAL_VIEW)
-    harness.frames(game, 2, 0.016)
+    harness.frames(game, 2)
     return harness.passed()
 end
 

@@ -1,13 +1,17 @@
 recoil
 ======
 
-This directory holds the files of RecoilEngine that bar-like had to change, as copies under the
-paths they have in Recoil's `rts/`. Everything else of Recoil is built where it stands, in the clone
-at `../../RecoilEngine`, by Recoil's own build system, and is not copied: bar-like owns only what it
-changes. When Recoil's build compiles a file that has a copy here, it is given the copy instead (see
-`../recoil_seams/README.md`). The rules of this repository about dated comments, 100 columns and 500
-lines do not apply here; a copy keeps Recoil's style, and each change in it is marked with
-`bar-like:`.
+This directory holds the files of RecoilEngine that bar-like owns, as copies under the paths they
+have in Recoil's `rts/`. Some are here because bar-like had to change them. The others are the parts
+of Recoil that bar-like has decided to change, the path finder of the kind named QTPFS and sight and
+radar; they are here whole and, until that work begins, exactly as Recoil has them. Everything else
+of Recoil is built where it stands, in the clone at `../../RecoilEngine`, by Recoil's own build
+system, and is not copied. When Recoil's build compiles a file that has a copy here, it is given the
+copy instead (see `../recoil_seams/README.md`). A header is copied together with every file of
+Recoil that names it without a directory from the directory it stands in, because such a file is
+given the header beside it in the clone and never the copy; the makefile refuses to link a program
+in which that happened. The rules of this repository about dated comments, 100 columns and 500 lines
+do not apply here; a copy keeps Recoil's style, and each change in it is marked with `bar-like:`.
 
 ## Ledger
 
@@ -62,3 +66,29 @@ Every file is from RecoilEngine at commit 09b138b13b, under GPL version 2 or lat
 |                                        |               | 5.1. Ours keeps the names of its        |
 |                                        |               | functions and does nothing, until       |
 |                                        |               | bar-like saves in its own way.          |
+| `Sim/Path/QTPFS/`, all 34 files of it  | none          | This is Recoil's path finder of the     |
+|                                        |               | kind named QTPFS, which Beyond All      |
+|                                        |               | Reason runs on. bar-like will change    |
+|                                        |               | it, and until then every file is as     |
+|                                        |               | Recoil has it. The whole directory is   |
+|                                        |               | here because its files name each other  |
+|                                        |               | without a directory, so each reads the  |
+|                                        |               | copy beside it.                         |
+| `Sim/Path/IPathManager.cpp`            | none          | This file makes the path finder, and it |
+|                                        |               | names `QTPFS/PathManager.h` from its    |
+|                                        |               | own directory. Compiled in the clone it |
+|                                        |               | would be given Recoil's header and not  |
+|                                        |               | our copy, so it stands here beside the  |
+|                                        |               | copy.                                   |
+| `Sim/Misc/LosHandler.h`,               | none          | This is Recoil's sight and radar: what  |
+| `Sim/Misc/LosHandler.cpp`              |               | each team sees on the ground and in the |
+|                                        |               | air, what its radar, sonar and seismic  |
+|                                        |               | sensors reach, and what is jammed.      |
+|                                        |               | bar-like will change it, and until then |
+|                                        |               | both files are as Recoil has them.      |
+| `Sim/Misc/LosMap.h`,                   | none          | A map of this kind counts, for each     |
+| `Sim/Misc/LosMap.cpp`                  |               | square, how many units have it in       |
+|                                        |               | sight, and sight and radar are kept in  |
+|                                        |               | such maps. The two files change         |
+|                                        |               | together with the two above and are as  |
+|                                        |               | Recoil has them until then.             |

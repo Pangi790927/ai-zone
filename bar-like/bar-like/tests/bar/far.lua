@@ -56,11 +56,11 @@ local function check_fog(game, script, commander)
     far.check_unfogged(near, clear, UNIT_BOUND)
 
     harness.check(vc.recoil_fog(DEFAULT_FOG[1], DEFAULT_FOG[2]), "Recoil takes a fog")
-    harness.frames(game, 10, 0.016)
+    harness.frames(game, 10)
     local misty = {far.look_at_unit(game, view.shot(game, "bar_far_fogged"), commander)}
     far.check_fogged(game, commander, clear, misty, DEFAULT_FOG, UNIT_BOUND)
     vc.recoil_fog(MAP_FOG[1], MAP_FOG[2])
-    harness.frames(game, 10, 0.016)
+    harness.frames(game, 10)
 end
 
 --- Checks the game's own ground at the four corners of the map, each brought to the middle
@@ -107,7 +107,7 @@ return function(game)
     if not vc.gl_layer_present() or not commander then
         return harness.passed()
     end
-    harness.frames(game, 1, 0.016)
+    harness.frames(game, 1)
     ground.check_relied()
     check_fog(game, script, commander)
     check_corners(game, script, commander)

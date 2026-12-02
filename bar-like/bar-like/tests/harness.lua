@@ -1,7 +1,7 @@
 --- @file harness.lua
---- This module is what a test uses to drive the game: it replaces the keyboard and the mouse
---- with a script, runs frames with a fixed step of time, reads the pixels of a saved frame, and
---- keeps count of the checks that failed. 01-12-2026
+--- This module is what a test uses to drive the program: it replaces the keyboard and the
+--- mouse with a script, runs frames, reads the pixels of a saved frame, and keeps count of
+--- the checks that failed. 02-12-2026
 
 local vc = require("virt_composer")
 
@@ -10,23 +10,23 @@ local harness = {}
 --- The checks that failed so far. 29-11-2026
 local failures = 0
 
---- start replaces the game's keyboard and mouse with a script in which nothing is held and the
---- cursor is at the window's top left corner. 29-11-2026
+--- start replaces the keyboard and the mouse with a script in which nothing is held and the
+--- cursor is at the window's top left corner. 02-12-2026
 --- @param game  The game, as a test receives it.
---- @return The script: `keys` and `buttons` take true for what is held, `mouse` is {x, y}.
+--- @return The script: `keys` and `buttons` take true for what is held, `mouse` is {x, y};
+---         scripts/input.lua tells what else a script may hold.
 function harness.start(game)
     game.input.script = {keys = {}, buttons = {}, mouse = {0, 0}}
     return game.input.script
 end
 
---- frames runs frames of the game, each as long as the given step of time. 29-11-2026
+--- frames runs frames of the program. 02-12-2026
 --- @param game       The game, as a test receives it.
 --- @param count      How many frames to run.
---- @param dt         The seconds each frame lasts.
 --- @param shot_path  When given, the last frame is saved to this path as a PPM picture.
-function harness.frames(game, count, dt, shot_path)
+function harness.frames(game, count, shot_path)
     for i = 1, count do
-        game.frame(dt, i == count and shot_path or nil)
+        game.frame(i == count and shot_path or nil)
     end
 end
 
@@ -41,21 +41,23 @@ function harness.frames_until(game, most, condition)
         if condition() then
             return true
         end
-        harness.frames(game, 1, 0.016)
+        harness.frames(game, 1)
     end
     return condition()
 end
 
---- troop_place answers where the middle of a troop is drawn in the window. 29-11-2026
---- @param game   The game, as a test receives it.
---- @param troop  A troop of the game.
---- @return x, y  The place, counted from the window's top left corner.
-function harness.troop_place(game, troop)
-    local width, height = game.input.window_size()
-    local cam = game.camera_ctl.cam
-    local base = cam:project(troop.x, troop.y, troop.z, width, height)
-    local top = cam:project(troop.x, troop.y + game.troops.height, troop.z, width, height)
-    return (base[1] + top[1]) / 2, (base[2] + top[2]) / 2
+--- look_from_near puts the camera of a test without a match near the corner of the ground
+--- where x and z are least: 12 world units above the ground, 32 from the edge to its left
+--- and 50 from the edge ahead of it, looking at that edge and down. The ground, those two
+--- edges and what lies beyond them are then seen from near. 02-12-2026
+--- @param game  The game, as a test receives it.
+function harness.look_from_near(game)
+    local world = game.world
+    local cam, grid = world.camera(), world.grid
+    local reach = grid.half_cells * grid.cell
+    cam.x, cam.z = grid.x - reach + 32, grid.z - reach + 50
+    cam.y = world.ground():height(cam.x, cam.z) + 12
+    cam.yaw, cam.pitch = 0, -0.55
 end
 
 --- click presses and releases a mouse button at one place of the window. 29-11-2026
@@ -66,9 +68,9 @@ function harness.click(game, button, x, y)
     local script = game.input.script
     script.mouse = {x, y}
     script.buttons[button] = true
-    harness.frames(game, 1, 0.016)
+    harness.frames(game, 1)
     script.buttons[button] = nil
-    harness.frames(game, 1, 0.016)
+    harness.frames(game, 1)
 end
 
 --- drag holds a mouse button from one place of the window to another. 29-11-2026
@@ -81,28 +83,11 @@ function harness.drag(game, button, x0, y0, x1, y1, shot_path)
     local script = game.input.script
     script.mouse = {x0, y0}
     script.buttons[button] = true
-    harness.frames(game, 1, 0.016)
+    harness.frames(game, 1)
     script.mouse = {x1, y1}
-    harness.frames(game, 2, 0.016, shot_path)
+    harness.frames(game, 2, shot_path)
     script.buttons[button] = nil
-    harness.frames(game, 1, 0.016)
-end
-
---- team_bounds answers the rectangle of the window that holds every troop of a team, with a
---- margin around it. 29-11-2026
---- @param game  The game, as a test receives it.
---- @param team  The number of the team.
---- @return left, top, right, bottom
-function harness.team_bounds(game, team)
-    local left, top, right, bottom = math.huge, math.huge, -math.huge, -math.huge
-    for _, troop in ipairs(game.troops.list) do
-        if troop.team == team then
-            local x, y = harness.troop_place(game, troop)
-            left, top = math.min(left, x), math.min(top, y)
-            right, bottom = math.max(right, x), math.max(bottom, y)
-        end
-    end
-    return left - 15, top - 15, right + 15, bottom + 15
+    harness.frames(game, 1)
 end
 
 --- check counts a failure and prints what failed when the condition does not hold. 29-11-2026
@@ -113,15 +98,6 @@ function harness.check(condition, what)
         failures = failures + 1
         print("CHECK FAILED: " .. what)
     end
-end
-
---- near checks that two numbers are within 0.001 of each other. 29-11-2026
---- @param got     The number the game answered.
---- @param want    The number the test expects.
---- @param what    The words printed when they differ.
-function harness.near(got, want, what)
-    harness.check(math.abs(got - want) < 0.001,
-            string.format("%s: got %s, want %s", what, tostring(got), tostring(want)))
 end
 
 --- read_ppm reads a picture that a frame was saved to. 01-12-2026
@@ -143,8 +119,8 @@ function harness.read_ppm(path)
 end
 
 --- gl_scene draws one of the test scenes of the OpenGL layer, runs one frame, which shows
---- OpenGL's window with the game's own picture in it and the scene drawn over that, and saves
---- and reads that frame. The program must have the layer. 01-12-2026
+--- OpenGL's window with the scene of bar-like in it and the test scene drawn over that, and
+--- saves and reads that frame. The program must have the layer. 02-12-2026
 --- @param game  The game, as a test receives it.
 --- @param name  The name of the scene, such as "triangle".
 --- @return The picture of the frame, as read_ppm answers it.
@@ -153,7 +129,7 @@ function harness.gl_scene(game, name)
     harness.check(vc.gl_test_scene(name, width, height),
             "the OpenGL layer draws the scene " .. name)
     local path = "test_run/gl_" .. name .. ".ppm"
-    harness.frames(game, 1, 0.016, path)
+    harness.frames(game, 1, path)
     return harness.read_ppm(path)
 end
 
@@ -178,8 +154,8 @@ function harness.gl_pixel_is(picture, x, y, color, what)
 end
 
 --- gl_pixel_same checks that a pixel, named as OpenGL names it, is the same in two pictures.
---- A test uses it to show that a scene left a place of the game's own picture alone.
---- 01-12-2026
+--- A test uses it to show that a test scene left a place of the scene of bar-like alone.
+--- 02-12-2026
 function harness.gl_pixel_same(picture, other, x, y, what)
     local r, g, b = harness.gl_pixel(picture, x, y)
     local r2, g2, b2 = harness.gl_pixel(other, x, y)

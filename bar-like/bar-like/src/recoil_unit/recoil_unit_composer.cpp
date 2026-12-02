@@ -136,7 +136,6 @@ int recoil_unit_register_meta(vc::virt_state_t *vs) {
     VC_REGISTER_MEMBER_OBJECT(vs, recoil_unit_t, z);
     VC_REGISTER_MEMBER_OBJECT(vs, recoil_unit_t, radius);
     VC_REGISTER_MEMBER_OBJECT(vs, recoil_unit_t, height);
-    VC_REGISTER_MEMBER_OBJECT(vs, recoil_unit_t, selected);
     VC_REGISTER_MEMBER_OBJECT(vs, recoil_unit_t, alive);
     VC_REGISTER_MEMBER_OBJECT(vs, recoil_unit_t, being_built);
     VC_REGISTER_MEMBER_OBJECT(vs, recoil_unit_t, orders);

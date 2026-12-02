@@ -35,17 +35,15 @@ in one order for every source file.
 |                            | type of Recoil's objects. A source file of Recoil reads only this  |
 |                            | part.                                                              |
 | `app_composer.h`           | The options of a run, and what Lua asks about the run: testing,    |
-|                            | whether the game is Beyond All Reason, the directory the program   |
-|                            | was started in, time, the yield between frames.                    |
-| `input_composer.h`         | The functions Lua gets for the mouse, the keys and the window, for |
-|                            | a test's scripted devices, and for handing the devices to          |
-|                            | RecoilEngine. Its inner header is in `input_composer/`.            |
+|                            | whether the program was started with a match, the directory it was |
+|                            | started in, time, the yield between frames.                        |
+| `input_composer.h`         | The functions Lua gets for the window, for a test's scripted       |
+|                            | devices, and for handing the devices to RecoilEngine. Its inner    |
+|                            | header is in `input_composer/`.                                    |
 | `recoil_composer/`         | The inner header of the bridge for the textures of the ground.     |
 | `camera_composer.h`        | `camera_t`, the eye the world is drawn from.                       |
-| `troop_composer.h`         | `troop_t`, a small unit that can be selected and sent to a place.  |
-| `mover_composer.h`         | The mock mover, which makes troops slide to their goals.           |
-| `map_composer.h`           | `mock_map_t`, the mock map of low hills, and `flat_map_t`, the map |
-|                            | with one height everywhere. Both are grounds.                      |
+| `map_composer.h`           | `flat_map_t`, the map with one height everywhere, which is a       |
+|                            | ground.                                                            |
 | `recoil_object_composer.h` | The composer type that every object of RecoilEngine carries.       |
 | `recoil_composer.h`        | The bridge to the engine of RecoilEngine linked into the program:  |
 |                            | the functions that start Recoil, let it make one step, stop it and |

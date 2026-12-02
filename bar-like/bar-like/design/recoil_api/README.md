@@ -206,7 +206,7 @@ The four files are, under BAR's directory,
   The Lua of utils is not altered for a difference unless BAR is shown to need it.
 - 30-11-2026: Saving is wanted in a way of our own, and it is thought about later.
 - 30-11-2026: BAR plays on a finite rectangle of our map, the largest we can give it (see
-  `../map/README.md`).
+  `../map/README.md`). The user replaced this on 02-12-2026: BAR's map is to have no limit of size.
 - 30-11-2026: Recoil's text commands and the switches of its rules file are kept from Recoil (see
   `../recoil_reuse/README.md`).
 - 30-11-2026: Recoil's licence, the GPL version 2 or later, is accepted for bar-like, because code

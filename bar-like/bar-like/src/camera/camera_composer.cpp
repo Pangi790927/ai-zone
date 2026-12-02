@@ -3,10 +3,6 @@
 #include <glm/gtc/matrix_transform.hpp>
 #include <glm/gtc/type_ptr.hpp>
 
-/* The pitch stays this far from straight up and straight down, where the view would flip.
-29-11-2026 */
-static const double PITCH_LIMIT = 1.55;
-
 /* Answers the direction the camera looks at, as a unit vector. 29-11-2026 */
 static glm::vec3 camera_look_dir(const camera_t &cam) {
     return glm::vec3(
@@ -31,17 +27,6 @@ static glm::mat4 camera_view_proj(const camera_t &cam, double aspect) {
 
 vc::ref_t<camera_t> camera_t::create() {
     return std::make_shared<camera_t>(vc::object_t::Private{type_id_static()});
-}
-
-void camera_t::move(double forward, double right, double up) {
-    x += std::sin(yaw) * forward + std::cos(yaw) * right;
-    z += -std::cos(yaw) * forward + std::sin(yaw) * right;
-    y += up;
-}
-
-void camera_t::turn(double dyaw, double dpitch) {
-    yaw += dyaw;
-    pitch = std::clamp(pitch + dpitch, -PITCH_LIMIT, PITCH_LIMIT);
 }
 
 void camera_t::see_through(const float *gl_view_proj, bool depth_symmetric) {
@@ -177,8 +162,6 @@ int camera_register_meta(vc::virt_state_t *vs) {
     VC_REGISTER_MEMBER_OBJECT(vs, camera_t, zfar);
     VC_REGISTER_MEMBER_OBJECT(vs, camera_t, given_view);
 
-    VC_REGISTER_MEMBER_FUNCTION(vs, camera_t, move, double, double, double);
-    VC_REGISTER_MEMBER_FUNCTION(vs, camera_t, turn, double, double);
     VC_REGISTER_MEMBER_FUNCTION(vs, camera_t, write_mvp, void *, double, double, double, double,
             double, double, double);
     VC_REGISTER_MEMBER_FUNCTION(vs, camera_t, write_nearer_mvp, void *, double, double);

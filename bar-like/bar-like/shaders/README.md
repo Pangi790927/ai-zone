@@ -6,8 +6,8 @@ compiled when the program parses that config at start.
 
 | File             | What it does                                                               |
 |------------------|----------------------------------------------------------------------------|
-| `shape.vert`     | It places one vertex of a shape on the screen and tints its colour, from a |
-|                  | matrix and a tint given as push constants.                                 |
+| `shape.vert`     | It places one vertex of a shape on the screen, from a matrix given as push |
+|                  | constants.                                                                 |
 | `shape.frag`     | It paints a shape with the colour its vertices carry, converted from sRGB  |
 |                  | to linear light.                                                           |
 | `gl_window.vert` | It places the corners of a picture over the whole of its target.           |

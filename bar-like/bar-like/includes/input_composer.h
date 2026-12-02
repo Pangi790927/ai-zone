@@ -20,22 +20,13 @@ bool input_is_scripted();
 
 /**
  * input_register_meta gives Lua the window input that the composer of utils does not give: the
- * mouse, the cursor mode, the size of the window and whether it was asked to close; the
- * keyboard and the mouse of a script; and the passing of the input to RecoilEngine.
- * 01-12-2026
+ * size of the window and whether it was asked to close; the keyboard and the mouse of a
+ * script; and the passing of the input to RecoilEngine. 02-12-2026
  *
  * | Lua function                     | What it answers or does                                 |
  * |----------------------------------|---------------------------------------------------------|
- * | vc.mouse_pos(window)             | It answers {x, y}, the cursor's place in the window,    |
- * |                                  | counted from its top left corner. While the cursor is   |
- * |                                  | disabled the place is not bound to the window's size.   |
- * | vc.mouse_button(window, button)  | It answers vc.GLFW_PRESS or vc.GLFW_RELEASE for a       |
- * |                                  | button such as vc.GLFW_MOUSE_BUTTON_LEFT.               |
- * | vc.set_cursor_mode(window, mode) | It sets the cursor to a mode such as                    |
- * |                                  | vc.GLFW_CURSOR_NORMAL or vc.GLFW_CURSOR_DISABLED. In a  |
- * |                                  | run whose devices are scripted it does nothing.         |
  * | vc.window_size(window)           | It answers {width, height}, the size of the window in   |
- * |                                  | the units vc.mouse_pos counts in.                       |
+ * |                                  | the units the place of the mouse is counted in.         |
  * | vc.set_window_size(window, w, h) | It asks for the window to become w wide and h tall.     |
  * | vc.window_should_close(window)   | It answers whether the window was asked to close.       |
  * | vc.input_is_scripted()           | It answers whether the devices of this run are the ones |

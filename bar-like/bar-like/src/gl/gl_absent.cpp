@@ -2,10 +2,10 @@
 #include "gl_layer/gl_devices.h"
 #include "gl_layer/gl_frame.h"
 
-/* These are the functions of the OpenGL layer for a program that was linked without it: the
-game of bar-like alone, and the program that has Recoil's flavour without a window, where
-Recoil's own do-nothing OpenGL is linked. The program build/bar-like-gl is linked with the
-other files of this directory instead of this one. 01-12-2026 */
+/* These are the functions of the OpenGL layer for the program that is linked without it:
+build/bar-like-recoil, which has Recoil's flavour without a window, where Recoil's own
+do-nothing OpenGL is linked. The program build/bar-like-gl is linked with the other files of
+this directory instead of this one. 02-12-2026 */
 
 void gl_layer_frame_end() {
 }

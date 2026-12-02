@@ -75,7 +75,7 @@ end
 --- @return px, py  The column and the row of the pixel, counted from the top left corner.
 function ground.world_pixel(game, x, z, y)
     local width, height = game.input.window_size()
-    local place = game.camera_ctl.cam:project(x, y or ground.LEVEL, z, width, height)
+    local place = game.world.camera():project(x, y or ground.LEVEL, z, width, height)
     local px, py = math.floor(place[1]), math.floor(place[2])
     if place[3] == 0 or px < FREE[1] or px > FREE[3] or py < FREE[2] or py > FREE[4] then
         return nil
@@ -91,11 +91,11 @@ local world_pixel = ground.world_pixel
 --- @param game  The game, as a test receives it.
 --- @return True when the camera came to rest within 600 frames.
 function ground.wait_for_camera(game)
-    local cam = game.camera_ctl.cam
+    local cam = game.world.camera()
     local width, height = game.input.window_size()
     local last, still = "", 0
     for _ = 1, 600 do
-        harness.frames(game, 1, 0.016)
+        harness.frames(game, 1)
         local place = cam:project(2048, ground.LEVEL, 2048, width, height)
         local now = string.format("%.2f %.2f %.2f %.1f %.1f", cam.x, cam.y, cam.z, place[1],
                 place[2])
@@ -385,7 +385,7 @@ end
 --- @param after    The frame saved right after it, from the same view.
 --- @param unit     The player's commander.
 function ground.check_ring(game, picture, after, unit)
-    local cam = game.camera_ctl.cam
+    local cam = game.world.camera()
     local width, height = game.input.window_size()
     local base = cam:project(unit.x, ground.LEVEL, unit.z, width, height)
     local least, most, found = math.huge, 0, 0

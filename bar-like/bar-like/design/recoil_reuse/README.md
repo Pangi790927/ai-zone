@@ -184,7 +184,7 @@ composer of bar-like under Recoil's own code. bar-like holds five changed copies
 and one replaced file, all listed in `recoil/README.md`; every other file of Recoil's engine, about
 400 of them, is compiled as it stands. `make with-recoil` then links `build/bar-like-recoil` from
 our object files, the bridge in `src/recoil/`, and Recoil's object files and libraries, and
-`./run.sh --bar` starts a match of Beyond All Reason in it.
+`./run.sh --test-bar` runs matches of Beyond All Reason in it.
 
 Recoil's sound and its loading of pictures are in: BAR's music plays. Recoil's library for network
 sockets in Lua is compiled from the clone against our Lua. `CObject`, the root of Recoil's units,
@@ -197,7 +197,7 @@ for the heights, and Recoil reads no map file; `../map/README.md` describes it.
 The loop is ours. Recoil's application has a function that prepares the engine, runs its loop and
 shuts it down; bar-like does not call it. The bridge, in `src/recoil/recoil_composer.cpp`, does the
 same in three pieces, start, one step and stop, and the Lua of bar-like calls them:
-`scripts/world_bar.lua` starts Recoil, makes one step in every frame, and stops it when the player
+`scripts/world.lua` starts Recoil, makes one step in every frame, and stops it when the player
 leaves. Between two steps the bridge reads Recoil's units, and a script holds each as a handle,
 `recoil_unit_t`, with the unit's number, place, team and size. Ctrl-C ends the program in order,
 through the same stop.
@@ -206,19 +206,19 @@ through the same stop.
 
 All of Recoil takes about 40 minutes to compile on this machine, so what a change costs matters.
 Every file of Recoil reads, ahead of its own code, the composer of utils and the one composer type
-that Recoil's objects carry, from `includes/bar_like_composer_base.h`. It does not read the types of
-the game of bar-like, which come after that type in the order the ids are counted in.
+that Recoil's objects carry, from `includes/bar_like_composer_base.h`. It does not read the other
+types of bar-like, which come after that type in the order the ids are counted in.
 
-| What changes                                       | What compiles again                       |
-|----------------------------------------------------|-------------------------------------------|
-| a file of the bridge, in `src/recoil/`             | that file                                 |
-| a changed copy, in `recoil/`                       | that file, or for a header the files that |
-|                                                    | read it                                   |
-| a composer type of the game of bar-like, such as a | our own files and the bridge; nothing of  |
-| map or the camera                                  | Recoil but the copy of `ReadMap.cpp`      |
-| a header of utils, `bar_like_composer_base.h`, or  | all of Recoil                             |
-| a header of `recoil_seams/` that every file of     |                                           |
-| Recoil reads                                       |                                           |
+| What changes                                      | What compiles again                       |
+|---------------------------------------------------|-------------------------------------------|
+| a file of the bridge, in `src/recoil/`            | that file                                 |
+| a changed copy, in `recoil/`                      | that file, or for a header the files that |
+|                                                   | read it                                   |
+| another composer type of bar-like, such as a map  | our own files and the bridge; nothing of  |
+| or the camera                                     | Recoil but the copy of `ReadMap.cpp`      |
+| a header of utils, `bar_like_composer_base.h`, or | all of Recoil                             |
+| a header of `recoil_seams/` that every file of    |                                           |
+| Recoil reads                                      |                                           |
 
 ## What Lua 5.4 needed
 

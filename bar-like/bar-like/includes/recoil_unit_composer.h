@@ -14,9 +14,8 @@ VIRT_COMPOSER_REGISTER_TYPE(BL_TYPE_RECOIL_UNIT);
  * turns false. Recoil frees a unit on its own, so the unit itself is not handed to a script.
  * 01-12-2026
  *
- * The position is x, y and z, in world units: x and z span the ground and y points up.
- * `selected` belongs to bar-like alone; Recoil does not read it, and what the player selected
- * in the match is answered by vc.recoil_selected().
+ * The position is x, y and z, in world units: x and z span the ground and y points up. What
+ * the player selected in the match is answered by vc.recoil_selected(), not by a handle.
  */
 struct recoil_unit_t : public vc::object_t {
     int64_t id       = 0;       /* The number Recoil knows the unit by. 01-12-2026 */
@@ -26,7 +25,6 @@ struct recoil_unit_t : public vc::object_t {
     double  z        = 0;
     double  radius   = 0;       /* How far the unit reaches around its middle. 01-12-2026 */
     double  height   = 0;
-    bool    selected = false;
     bool    alive    = true;
     bool    being_built = false;    /* True while the unit is under construction. 01-12-2026 */
     int64_t orders   = 0;       /* How many orders wait in its queue, the one it follows now
@@ -50,7 +48,7 @@ struct recoil_unit_t : public vc::object_t {
 /**
  * recoil_unit_register_meta gives Lua the engine of RecoilEngine that is linked into the
  * program, through the bridge of recoil_composer.h. A unit handle shows id, team, x, y, z,
- * radius, height, selected, alive, being_built and orders as members. 01-12-2026
+ * radius, height, alive, being_built and orders as members. 02-12-2026
  *
  * | Lua function                        | What it answers or does                              |
  * |-------------------------------------|------------------------------------------------------|

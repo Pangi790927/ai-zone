@@ -10,8 +10,7 @@
  * This header declares the bridge between bar-like and the engine of RecoilEngine that is
  * linked into it. bar-like stays in charge: it starts Recoil, tells it to make one step of its
  * loop at a time, reads what it needs between two steps, and stops it. The functions are
- * written in src/recoil/, which is compiled as Recoil's code is; in a program that was linked
- * without Recoil each of them reports that and fails. 01-12-2026
+ * written in src/recoil/, which is compiled as Recoil's code is. 02-12-2026
  */
 
 /**
@@ -140,7 +139,7 @@ void recoil_log_watch(const std::string &text);
  * recoil_log_seen answers how many lines of RecoilEngine's log held a text since
  * recoil_log_watch was given it. 02-12-2026
  *
- * @return The count, or -1 for a text that is not watched, and in a program without Recoil.
+ * @return The count, or -1 for a text that is not watched.
  */
 int recoil_log_seen(const std::string &text);
 

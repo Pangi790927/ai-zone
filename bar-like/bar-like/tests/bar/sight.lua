@@ -85,7 +85,7 @@ local function check_radar(game, script, commander)
     radar.choose_radar(game, script, commander, site_x, site_z)
     local near = view.shot(game, "bar_sight_radar_near")
     local width, height = game.input.window_size()
-    local body = game.camera_ctl.cam:project(commander.x, commander.y + commander.height / 2,
+    local body = game.world.camera():project(commander.x, commander.y + commander.height / 2,
             commander.z, width, height)
     radar.check_sheet_covers(near, {script.mouse, body})
     radar.check_rings(game, near, site_x, site_z, commander)
@@ -126,7 +126,7 @@ return function(game)
     if not vc.gl_layer_present() or not commander then
         return harness.passed()
     end
-    harness.frames(game, 1, 0.016)
+    harness.frames(game, 1)
     ground.check_relied()
     check_lights(game, script, commander)
     check_fog(game, script, commander)

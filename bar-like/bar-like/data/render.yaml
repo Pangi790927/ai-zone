@@ -1,6 +1,6 @@
-# This config declares every Vulkan object the game draws with, and the Lua script that drives
-# them. The program parses it once at start; Lua then reaches each object by its name here, as
-# vc.<name>. 29-11-2026
+# This config declares every Vulkan object the program draws with, and the Lua script that
+# drives them. The program parses it once at start; Lua then reaches each object by its name
+# here, as vc.<name>. 02-12-2026
 
 # The size the window opens with. 29-11-2026
 width: 1280
@@ -45,8 +45,8 @@ fbs:
   m_type: vku::framebuffs_t
   m_renderpass: !ref rp
 
-# Every shape is drawn by the same two shaders, which take a matrix (64 bytes) and a tint
-# (16 bytes) as push constants. 29-11-2026
+# Every shape is drawn by the same two shaders, which take a matrix (64 bytes) as a push
+# constant. 02-12-2026
 shape_vert_spirv:
   m_shader_type: VKU_SPIRV_VERTEX
   m_source_path: shaders/shape.vert
@@ -68,7 +68,7 @@ pl_lay:
   m_push_ranges:
     - m_stage_flags: VK_SHADER_STAGE_VERTEX_BIT
       m_offset: 0
-      m_size: 80
+      m_size: 64
 
 # The renderer of src/gl_draw/ replays what the OpenGL layer recorded into pictures of its
 # own. Three of its draws cover a whole picture with another one, and share the vertex shader
@@ -121,10 +121,10 @@ shape_input:
       m_format: VK_FORMAT_R32G32B32_SFLOAT
       m_offset: SIZEOF_VEC_3F
 
-# One pipeline draws lines (the grid, the selection rectangle) and one draws triangles (the
-# surface of the ground, the troops). The lines are tested against the depth of what was
-# drawn and write none of their own, so that the picture of depth holds the surface of the
-# ground under the grid and not the grid. 02-12-2026
+# One pipeline draws lines (the grid) and one draws triangles (the surface of the ground).
+# The lines are tested against the depth of what was drawn and write none of their own, so
+# that the picture of depth holds the surface of the ground under the grid and not the grid.
+# 02-12-2026
 pl_lines:
   m_type: bl::pipeline_t
   m_width: !ref width
@@ -145,9 +145,9 @@ pl_tris:
   m_shaders: [!ref shape_vert, !ref shape_frag]
   m_pipeline_layout: !ref pl_lay
 
-# The shapes are written into mesh_staging on the processor and then copied into mesh_vbuff on the
-# card, one after the other. The largest are the two meshes of the surface of the ground, of
-# 590 kilobytes each on the map of Beyond All Reason. 02-12-2026
+# The shapes are written into mesh_staging on the processor and then copied into mesh_vbuff on
+# the card, one after the other. The largest are the two meshes of the surface of the ground,
+# of 590 kilobytes each. 02-12-2026
 mesh_staging:
   m_type: vkc::cpu_buffer_t
   m_size: 2097152
@@ -159,10 +159,10 @@ mesh_vbuff:
   m_sharing_mode: VK_SHARING_MODE_EXCLUSIVE
   m_memory_flags: VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT
 
-# The push constants of one draw are written here before they are recorded. 29-11-2026
+# The push constants of one draw are written here before they are recorded. 02-12-2026
 push_data:
   m_type: vkc::cpu_buffer_t
-  m_size: 80
+  m_size: 64
 
 # A test copies a frame into this buffer to save it; it holds one frame at the opening size.
 # 29-11-2026

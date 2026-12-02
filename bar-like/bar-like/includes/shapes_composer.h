@@ -13,9 +13,10 @@ struct shape_vertex_t {
 };
 
 /**
- * shapes_register_meta gives Lua the functions that write the vertices of the shapes the game
- * draws. Each of them writes into a memory block Lua names and answers how many vertices it
- * wrote; a block too small for the shape raises a Lua error. 29-11-2026
+ * shapes_register_meta gives Lua the functions that write the vertices of the shapes the
+ * ground is drawn with. Each of the three meshes is written into a memory block Lua names,
+ * and the function answers how many vertices it wrote; a block too small for the shape
+ * raises a Lua error. 02-12-2026
  *
  * | Lua function                               | What it writes                               |
  * |--------------------------------------------|----------------------------------------------|
@@ -33,15 +34,6 @@ struct shape_vertex_t {
  * |                       ground)              | itself faces there, a vector of length 1     |
  * |                                            | whose three numbers are brought from -1 to 1 |
  * |                                            | into 0 to 1.                                 |
- * | vc.cube_mesh(ptr, cap)                     | The triangles of a box one unit wide, deep   |
- * |                                            | and tall, that stands on the ground at the   |
- * |                                            | origin.                                      |
- * | vc.square_mesh(ptr, cap)                   | The four lines around the square from (0, 0) |
- * |                                            | to (1, 1), in white.                         |
- * | vc.write_rect_mvp(ptr, x0, y0, x1, y1,     | The 64 bytes of the matrix that puts that    |
- * |                   width, height)           | square on the rectangle from (x0, y0) to     |
- * |                                            | (x1, y1) of a picture of the given size,     |
- * |                                            | counted from its top left corner.            |
  *
  * `cap` is the size of the block at `ptr`, in bytes.
  *

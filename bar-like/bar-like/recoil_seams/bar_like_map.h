@@ -7,8 +7,7 @@
  * bar-like. The functions are written in src/recoil/recoil_ground_map.cpp. 01-12-2026
  */
 
-/* The types of the game of bar-like, which the prefix of Recoil's files leaves out.
-01-12-2026 */
+/* The types of bar-like, which the prefix of Recoil's files leaves out. 02-12-2026 */
 #include "bar_like_composer.h"
 #include "recoil_composer.h"
 
