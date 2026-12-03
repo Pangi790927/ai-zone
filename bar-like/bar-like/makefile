@@ -78,6 +78,11 @@ RECOIL_BUILD := build/recoil_cmake
 RECOIL_OPTS  := -DCMAKE_BUILD_TYPE=RELEASE -DCMAKE_CXX_FLAGS=-g1 -DAI_TYPES=NONE
 RECOIL_OPTS  += -DCMAKE_CXX_COMPILER_LAUNCHER=$(abspath recoil_seams/cxx_launcher.sh)
 
+# Recoil's build reads recoil_seams/path_finders.cmake where it declares its project, which it
+# names Spring. That file takes out of the build the path finders of Recoil that
+# recoil/Sim/Path/ holds no directory of. 02-12-2026
+RECOIL_OPTS  += -DCMAKE_PROJECT_Spring_INCLUDE=$(abspath recoil_seams/path_finders.cmake)
+
 # These directories hold the object files that are compiled against Recoil's headers: the ones
 # of Recoil's build, and the ones of ours, of which a directory is named only once it exists.
 # 02-12-2026

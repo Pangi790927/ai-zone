@@ -22,6 +22,13 @@ class CReadMap;
 void bar_like_give_map(const recoil_map_t &map);
 
 /**
+ * bar_like_given_map answers the map that bar-like last gave to RecoilEngine. 02-12-2026
+ *
+ * @return The map; it has no ground while bar-like gave none.
+ */
+const recoil_map_t &bar_like_given_map();
+
+/**
  * bar_like_read_map answers the map that bar-like gave, in the form Recoil keeps a map in.
  * The caller owns the answer, as it owns a map Recoil read from a file. 01-12-2026
  *

@@ -66,11 +66,15 @@ struct recoil_unit_t : public vc::object_t {
  * | vc.recoil_setting(key, value)       | It sets a setting of Recoil, both given as texts,    |
  * |                                     | for this run only, and answers true when Recoil took |
  * |                                     | it. Recoil's settings file is not written.           |
- * | vc.recoil_fog(start, finish)       | It sets where the fog of the match begins and where  |
+ * | vc.recoil_fog(start, finish)        | It sets where the fog of the match begins and where  |
  * |                                     | nothing but the fog is seen, each as a part of the   |
  * |                                     | farthest distance Recoil draws to, and answers true  |
  * |                                     | once a match runs.                                   |
- * | vc.recoil_log_watch(text)          | It begins to count the lines of Recoil's log that    |
+ * | vc.recoil_look_at(x, z)             | It brings the camera of the match to look at a place |
+ * |                                     | of the ground at once, at the distance and from the  |
+ * |                                     | direction it has, also beyond the rectangle Recoil   |
+ * |                                     | plays on, and answers true once a match runs.        |
+ * | vc.recoil_log_watch(text)           | It begins to count the lines of Recoil's log that    |
  * |                                     | hold the text.                                       |
  * | vc.recoil_log_seen(text)            | It answers how many lines held a watched text since  |
  * |                                     | it was watched, or -1 for a text that is not.        |

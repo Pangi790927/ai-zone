@@ -1,123 +1,50 @@
 --- @file ground.lua
 --- This test checks the ground of bar-like put alone into a target of several pictures,
 --- through the OpenGL layer and without a match, the way RecoilEngine's ground drawer fills
---- the pictures a game reads the ground from. The scenes of
---- src/gl/gl_test_scenes_ground.cpp fill a target of five pictures of colour and one of
---- depth and show one thing of it over the whole window; the test reads every saved frame
---- at pixels all over the window. The ground is the flat map of the world, seen from near
---- one of its corners, so that two of its edges cross the window. For every pixel looked
---- at, the camera tells which place of the ground it shows, if any: there each picture
---- must hold what it was asked to take, and where no ground is seen it must hold what it
---- was cleared to. The depth of the ground must be the very depth the scene left in the
---- window, and it must give back, through the matrix of the camera, the place of the
---- ground the pixel shows. Last, the scene is put into the window through a fog, which
---- must fade every pixel of the ground by the distance of its place from the eye. Places
---- are named by column and by row counted from the top. 02-12-2026
+--- the pictures a game reads the ground from. The ground is the flat map of the world, seen
+--- from near: it has no edges, so it fills the window up to where the farthest ground that
+--- is drawn ends, and above that nothing is drawn. For every pixel looked at, the camera
+--- tells which place of the ground it shows, if any: there each picture must hold what it
+--- was asked to take, and where no ground is seen it must hold what it was cleared to. The
+--- depth of the ground must be the very depth the scene left in the window, and near the
+--- eye it must give back, through the matrix of the camera, the place of the ground the
+--- pixel shows, on the rectangle a match would be played on and beyond it. Last, the scene
+--- is put into the window through a fog, which must fade every pixel of the ground by the
+--- distance of its place from the eye. The checks that the test of the map of hills makes
+--- too are in tests/gl_ground.lua. Places are named by column and by row counted from the
+--- top. 02-12-2026
 
 local vc = require("virt_composer")
 local harness = require("tests.harness")
+local checks = require("tests.gl_ground")
 
---- The pixels between two that are looked at, along both axes. 02-12-2026
-local STEP = 16
-
---- How near the edge of the drawn ground a place may lie, in world units, before the pixel
---- that shows it is left out as neither ground nor empty. 02-12-2026
-local EDGE = 0.4
+local same = checks.same
 
 --- What the pictures of colour were cleared to, what the three pictures of numbers were
 --- given, and the alpha each of the five pictures has on the ground, all as bytes.
 --- 02-12-2026
-local CLEARED, CLEARED_ALPHA = {128, 0, 128}, 191
+local CLEARED, CLEARED_ALPHA = checks.CLEARED, 191
 local VALUE, EMPTY, MISC = {51, 102, 153}, {0, 0, 0}, {255, 128, 64}
 local ALPHAS = {255, 255, 255, 0, 128}
 
---- Answers whether two colours are the same, give or take a number in each channel.
---- 02-12-2026
-local function same(r, g, b, colour, slack)
-    return math.abs(r - colour[1]) <= slack and math.abs(g - colour[2]) <= slack
-            and math.abs(b - colour[3]) <= slack
-end
-
---- Answers the pixels the test looks at: for each its column and row, and either the place
---- of the ground it shows, as `x` and `z`, or `empty` when it shows no ground. A pixel that
---- shows the ground near its edge is left out. 02-12-2026
-local function looked_pixels(game)
-    local width, height = game.input.window_size()
-    local cam, ground, grid = game.world.camera(), game.world.ground(), game.world.grid
-    local reach = grid.half_cells * grid.cell
-    local pixels = {}
-    for py = STEP // 2, height - 1, STEP do
-        for px = STEP // 2, width - 1, STEP do
-            local at = cam:ground_point(px + 0.5, py + 0.5, width, height, ground)
-            local off = math.max(math.abs(at[1] - grid.x), math.abs(at[2] - grid.z))
-            if at[3] == 0 or off > reach + EDGE then
-                pixels[#pixels + 1] = {px = px, py = py, empty = true}
-            elseif off < reach - EDGE then
-                pixels[#pixels + 1] = {px = px, py = py, x = at[1], z = at[2]}
-            end
-        end
-    end
-    return pixels
-end
-
---- Checks one saved frame at every pixel looked at: `on_ground` answers whether a pixel
---- that shows the ground is right, and a pixel that shows none must have the colour
---- `beside`. It prints and checks how many pixels were wrong. 02-12-2026
-local function check_pixels(picture, pixels, beside, on_ground, what)
-    local grounds, wrong_ground, empties, wrong_empty = 0, 0, 0, 0
-    for _, pixel in ipairs(pixels) do
-        local r, g, b = picture.pixel(pixel.px, pixel.py)
-        if pixel.empty then
-            empties = empties + 1
-            wrong_empty = wrong_empty + (same(r, g, b, beside, 2) and 0 or 1)
-        else
-            grounds = grounds + 1
-            wrong_ground = wrong_ground + (on_ground(pixel, r, g, b) and 0 or 1)
-        end
-    end
-    print(string.format("gl ground, %s: %d pixels on the ground, %d wrong; %d pixels beside "
-            .. "it, %d wrong", what, grounds, wrong_ground, empties, wrong_empty))
-    harness.check(grounds > 1000 and empties > 300, what .. ": ground and no ground are both "
-            .. "seen: " .. grounds .. " and " .. empties .. " pixels")
-    harness.check(wrong_ground == 0, what .. ": " .. wrong_ground .. " pixels on the ground "
-            .. "do not hold what the picture was asked to take")
-    harness.check(wrong_empty == 0, what .. ": " .. wrong_empty .. " pixels that show no "
-            .. "ground do not hold what the picture was cleared to")
-end
-
---- Answers the direction the ground faces at a place, as the three bytes a picture keeps it
---- in, from the heights a small step to each side. 02-12-2026
-local function normal_bytes(ground, x, z)
-    local step = 1 / 64
-    local nx = ground:height(x - step, z) - ground:height(x + step, z)
-    local nz = ground:height(x, z - step) - ground:height(x, z + step)
-    local length = math.sqrt(nx * nx + 4 * step * step + nz * nz)
-    return {(nx / length + 1) * 127.5, (2 * step / length + 1) * 127.5,
-            (nz / length + 1) * 127.5}
-end
-
---- The first picture holds the direction the ground itself faces, to within 3 of 255,
---- which is less than a degree. 02-12-2026
-local function check_normals(game, pixels)
-    local ground = game.world.ground()
-    local picture = harness.gl_scene(game, "ground_normal")
-    check_pixels(picture, pixels, CLEARED, function(pixel, r, g, b)
-        return same(r, g, b, normal_bytes(ground, pixel.x, pixel.z), 3)
-    end, "the direction of the ground")
-end
+--- The length of a side of the rectangle a match would be played on, in world units, how
+--- near the ground a place rebuilt from the depth must lie, how near the place the camera
+--- names, and up to which distance from the eye the two are asked; flat ground is the
+--- same in the pieces of every level. 02-12-2026
+local WORLD_BOUNDS = {side = 4096, height = 0.08, way = 0.05, reach = 200, coarse_too = true}
 
 --- The second picture holds the colour of the ground alone, which is the colour the scene
 --- shows there, the scene being the ground and nothing else. 02-12-2026
 local function check_colour(game, pixels, plain)
     local picture = harness.gl_scene(game, "ground_colour")
-    check_pixels(picture, pixels, CLEARED, function(pixel, r, g, b)
+    checks.check_pixels(picture, pixels, CLEARED, function(pixel, r, g, b)
         return same(r, g, b, {plain.pixel(pixel.px, pixel.py)}, 2)
     end, "the colour of the ground")
 end
 
 --- A picture that takes four numbers holds them wherever the ground is seen. 02-12-2026
 local function check_numbers(game, pixels, scene, colour, what)
-    check_pixels(harness.gl_scene(game, scene), pixels, CLEARED, function(_, r, g, b)
+    checks.check_pixels(harness.gl_scene(game, scene), pixels, CLEARED, function(_, r, g, b)
         return same(r, g, b, colour, 2)
     end, what)
 end
@@ -129,80 +56,21 @@ end
 local function check_alphas(game, pixels)
     local width = game.input.window_size()
     local beside = {CLEARED_ALPHA, CLEARED_ALPHA, CLEARED_ALPHA}
-    check_pixels(harness.gl_scene(game, "ground_alphas"), pixels, beside,
+    checks.check_pixels(harness.gl_scene(game, "ground_alphas"), pixels, beside,
             function(pixel, r, g, b)
         local grey = ALPHAS[pixel.px * #ALPHAS // width + 1]
         return same(r, g, b, {grey, grey, grey}, 2)
     end, "the alpha of the five pictures")
 end
 
---- The test scene compares the depth of the ground with the depth the scene of bar-like
---- left in the window, pixel by pixel: green where the two are the same number, blue where
---- the scene is nearer, red where the ground is nearer than the scene that holds it, black
---- where both hold nothing. Every pixel of the frame is read. The scene is the ground and
---- nothing else, so the ground is green everywhere, and no pixel is blue or red.
---- 02-12-2026
-local function check_depth_same(game, pixels)
-    local picture = harness.gl_scene(game, "ground_depth_same")
-    local green, blue, black, other = 0, 0, 0, 0
-    for y = 0, picture.height - 1 do
-        for x = 0, picture.width - 1 do
-            local r, g, b = picture.pixel(x, y)
-            if r < 8 and g > 247 and b < 8 then
-                green = green + 1
-            elseif r < 8 and g < 8 and b > 247 then
-                blue = blue + 1
-            elseif r < 8 and g < 8 and b < 8 then
-                black = black + 1
-            else
-                other = other + 1
-            end
-        end
-    end
-    print(string.format("gl ground, depth: %d pixels have the depth of the scene, at "
-            .. "%d the scene is nearer, %d hold nothing, %d are otherwise", green, blue, black,
-            other))
-    harness.check(other == 0, "the ground is nowhere nearer than the scene that holds it, "
-            .. "and nowhere at another depth: " .. other .. " pixels")
-    harness.check(green > 300000, "the depth of the ground is the depth the scene left in "
-            .. "the window: at " .. green .. " pixels")
-    harness.check(blue == 0, "nothing of the scene stands before the ground: " .. blue
-            .. " pixels")
-    check_pixels(picture, pixels, {0, 0, 0}, function(_, r, g, b)
-        return r < 8 and g > 247 and b < 8
-    end, "the depth of the ground")
-end
-
---- Answers the number a byte stands for when it shows a number's part of a stretch of four
---- world units: the one nearest to where the number is expected. 02-12-2026
-local function shown_near(byte, expected)
-    local off = (byte / 255 * 4 - expected + 2) % 4 - 2
-    return expected + off
-end
-
---- The test scene takes every pixel of the ground back into the world, through the depth of
---- the ground and the matrix the camera drew the scene with, and shows the place. That
---- place lies on the ray of the pixel, whatever the depth is; the test checks that it also
---- lies on the ground, to within 0.08 world units of height, which leaves one place. It is
---- within 0.05 world units of the place the camera names for the pixel; a byte of the saved
---- frame tells a place to a 64th of a world unit. 02-12-2026
+--- The place the depth of the ground gives back is the ground's, near the eye, and much of
+--- the ground checked lies beyond the rectangle a match would be played on. 02-12-2026
 local function check_world(game, pixels)
-    local width, height = game.input.window_size()
-    local ground = game.world.ground()
-    local worst_height, worst_way = 0, 0
-    game.world.camera():write_mvp(vc.push_data:data(), width / height, 0, 0, 0, 1, 1, 1)
-    vc.gl_test_numbers(vc.push_data:data(), 16)
-    check_pixels(harness.gl_scene(game, "ground_world"), pixels, CLEARED,
-            function(pixel, r, g, b)
-        local x, z = shown_near(r, pixel.x), shown_near(g, pixel.z)
-        local above = math.abs(shown_near(b, ground:height(x, z)) - ground:height(x, z))
-        local way = math.sqrt((x - pixel.x) ^ 2 + (z - pixel.z) ^ 2)
-        worst_height, worst_way = math.max(worst_height, above), math.max(worst_way, way)
-        return above <= 0.08 and way <= 0.05
-    end, "the place the depth gives back")
-    print(string.format("gl ground, the place the depth gives back: at most %.3f world units "
-            .. "off the ground and %.3f from the place the camera names", worst_height,
-            worst_way))
+    local checked, outside = checks.check_world(game, pixels, WORLD_BOUNDS)
+    harness.check(checked > 1000, "the place the depth gives back is checked on ground near "
+            .. "the eye: at " .. checked .. " pixels")
+    harness.check(outside > 500, "the ground is drawn beyond the rectangle of a match: at "
+            .. outside .. " pixels")
 end
 
 --- The colour of the fog of the scene, as bytes, and the distances from the eye at which it
@@ -217,19 +85,16 @@ local FOG, FOG_START, FOG_END = {255, 128, 0}, 20, 42
 --- there is no fog. 02-12-2026
 local function check_fog(game, pixels, plain)
     local width, height = game.input.window_size()
-    local cam, ground = game.world.camera(), game.world.ground()
-    --- The block the meshes were staged in is free once they are on the card. 02-12-2026
-    local block = vc.mesh_staging:data()
+    local cam = game.world.camera()
+    local block = vc.test_numbers:data()
     cam:write_mvp(block, width / height, 0, 0, 0, 1, 1, 1)
     vc.write_f32(block, 64, {cam.x, cam.y, cam.z, FOG_START, FOG_END})
     vc.gl_test_numbers(block, 21)
     local clear, mixed, full = 0, 0, 0
     local er, eg, eb = plain.pixel(5, 5)
-    check_pixels(harness.gl_scene(game, "ground_fog"), pixels, {er, eg, eb},
+    checks.check_pixels(harness.gl_scene(game, "ground_fog"), pixels, {er, eg, eb},
             function(pixel, r, g, b)
-        local way = math.sqrt((pixel.x - cam.x) ^ 2 + (ground:height(pixel.x, pixel.z)
-                - cam.y) ^ 2 + (pixel.z - cam.z) ^ 2)
-        local seen = math.max(0, math.min(1, (FOG_END - way) / (FOG_END - FOG_START)))
+        local seen = math.max(0, math.min(1, (FOG_END - pixel.way) / (FOG_END - FOG_START)))
         local pr, pg, pb = plain.pixel(pixel.px, pixel.py)
         clear = clear + (seen == 1 and 1 or 0)
         full = full + (seen == 0 and 1 or 0)
@@ -242,32 +107,24 @@ local function check_fog(game, pixels, plain)
             .. " pixels")
 end
 
---- Answers one of the counts of the last frame of OpenGL and of its replay. 02-12-2026
-local function stat(name)
-    for _, entry in ipairs(vc.gl_draw_stats()) do
-        if entry[1] == name then
-            return entry[2]
-        end
-    end
-    return -1
-end
-
 return function(game)
     harness.start(game)
     harness.look_from_near(game)
     local plain = harness.gl_scene(game, "empty")
-    local pixels = looked_pixels(game)
-    check_normals(game, pixels)
-    harness.check(stat("pictures of the ground put in") == 1 and stat("pictures of the scene "
-            .. "put in") == 1, "a test scene takes the ground in once and the scene once")
-    harness.check(stat("aimed at a framebuffer object whose arrangement of attachments is "
-            .. "not served") == 0, "nothing aimed at the six pictures is left out")
+    local pixels = checks.looked_pixels(game)
+    checks.check_normals(game, pixels, true)
+    harness.check(checks.stat("pictures of the ground put in") == 1
+            and checks.stat("pictures of the scene put in") == 1,
+            "a test scene takes the ground in once and the scene once")
+    harness.check(checks.stat("aimed at a framebuffer object whose arrangement of "
+            .. "attachments is not served") == 0,
+            "nothing aimed at the six pictures is left out")
     check_colour(game, pixels, plain)
     check_numbers(game, pixels, "ground_value", VALUE, "a picture of three numbers")
     check_numbers(game, pixels, "ground_empty", EMPTY, "a picture that takes nothing")
     check_numbers(game, pixels, "ground_misc", MISC, "a picture of numbers with an alpha")
     check_alphas(game, pixels)
-    check_depth_same(game, pixels)
+    checks.check_depth_same(game, pixels)
     check_world(game, pixels)
     check_fog(game, pixels, plain)
     return harness.passed()

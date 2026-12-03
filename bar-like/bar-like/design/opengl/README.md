@@ -247,15 +247,19 @@ translate.
 - A pale beam lies before each unit. It is the lamp BAR gives a unit: it turns with the unit, on the
   code of before the ground's pictures were served as well as after. It was not compared with BAR on
   Recoil, and no test tells a wrong lamp from a right one.
-- Three of the faults found by hand are shown gone by frames only: the lamp, a seam between the
-  copies of the map BAR mirrors around it, and a contour painted outside the map. Their checks pass
-  on the code of before the fix too.
+- One of the faults found by hand, the lamp, is shown gone by frames only: its check passes on the
+  code of before the fix too. The seam between the copies of the map BAR mirrors around it and the
+  contour painted outside the map cannot appear any more, since the copies are not drawn.
 - A dark mark with spikes lies around the commander in the first seconds of a match and fades. Which
   part of BAR draws it is not known.
 - On this machine, on battery and in a hidden window of 1280x720, a fight of some 110 units shows
   about 39 frames a second with BAR's settings, where it showed 12, and 58 with its lowest, where it
   showed 20; a calm match shows about 90, where it showed 28. At 1920x1200 the fight shows 31 and
-  the calm match 41. The visible window was not measured after the change.
+  the calm match 41. The visible window was not measured after the change. With the ground drawn in
+  pieces the fight shows 40 and the calm match 96 on the default settings, on the flat map and on
+  the hills alike; on the lowest preset they show 57 and between 100 and 116. The pieces cost the
+  card up to half a millisecond a frame, and the mirrored copies BAR no longer draws save about as
+  much on the default settings.
 - Recoil's turn and the replay share one thread, so a frame takes the sum of the two. On two threads
   it would take the longer of them, about 19 ms in place of 25 in a fight. It needs Recoil stepped
   on a thread of its own, the bridge read between steps, and the pixels of textures kept unchanged
@@ -281,8 +285,9 @@ translate.
   is made small or hidden.
 - BAR keeps its view and its switched-on widgets between two runs of `./run.sh --bar` in its run
   directory.
-- In the world of BAR the ground is a plain grey with its grid. Beyond the map, the copies BAR
-  mirrors around it are darker, so the map ends in a hard line.
+- In the world of BAR the ground has the colours its map gives it, with its grid, and it goes on
+  beyond the rectangle Recoil plays on. What BAR paints on the ground from Recoil's tables, such as
+  the darkening of ground that is not seen, ends at the edge of the rectangle.
 - Of the passes Recoil asks of its ground drawer, the one the player sees is served, with its
   deferred part. The shadow pass and the three passes for reflections get no ground, so the ground
   casts and receives no shadow; each needs the scene drawn again from another camera. The ground is
@@ -356,3 +361,11 @@ translate.
   ranges are kept, the frame is no longer waited for, and old-style vertices and versions of buffers
   are shared. The saved frames of the layer's own tests are equal byte for byte before and after.
   The suites take 9, 123 and 383 seconds.
+- 02-12-2026: The ground of bar-like is drawn in pieces asked from the map, on a map of hills as on
+  the flat one and beyond Recoil's rectangle as inside it. BAR's mirrored copies of the map are off.
+  The tests grew to 7 on a match in the older program and to 27 in the program with the layer; the
+  two suites take 168 and 514 seconds.
+- 03-12-2026: The camera of a match goes anywhere on the map and rises to 240,000 units. A frame
+  from that height takes no longer than one from near the ground. One test was added, 8 on a match
+  in the older program and 28 in the program with the layer; the two suites take 192 and 611
+  seconds.

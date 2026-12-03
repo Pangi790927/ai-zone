@@ -54,6 +54,10 @@ static bool recoil_fog_lua(double start, double end) {
     return recoil_set_fog(start, end) == 0;
 }
 
+static bool recoil_look_at_lua(double x, double z) {
+    return recoil_look_at(x, z) == 0;
+}
+
 static int64_t recoil_frame_lua() {
     return recoil_frame();
 }
@@ -148,6 +152,7 @@ int recoil_unit_register_meta(vc::virt_state_t *vs) {
         {"recoil_setting", vc::luaw_function_wrapper<recoil_setting_lua, std::string,
                 std::string>},
         {"recoil_fog", vc::luaw_function_wrapper<recoil_fog_lua, double, double>},
+        {"recoil_look_at", vc::luaw_function_wrapper<recoil_look_at_lua, double, double>},
         {"recoil_log_watch", vc::luaw_function_wrapper<recoil_log_watch_lua, std::string>},
         {"recoil_log_seen", vc::luaw_function_wrapper<recoil_log_seen_lua, std::string>},
         {"recoil_frame", vc::luaw_function_wrapper<recoil_frame_lua>},

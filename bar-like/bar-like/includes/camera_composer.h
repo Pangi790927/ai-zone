@@ -78,20 +78,6 @@ struct camera_t : public vc::object_t {
             double sy, double sz);
 
     /**
-     * write_nearer_mvp writes the matrix write_mvp writes for a model that is not scaled and
-     * stands at the origin, changed in one way: every point is drawn at the same place of
-     * the picture, and a little nearer to the eye. Lines that lie on a surface are drawn
-     * with it, so that the surface, drawn with the matrix of write_mvp, does not hide them.
-     * 02-12-2026
-     *
-     * @param dst     Where the 64 bytes of the matrix are written.
-     * @param aspect  The width of the picture divided by its height.
-     * @param nearer  The part of its distance from the eye by which a point is drawn nearer,
-     *                such as 0.004; it is less than 1.
-     */
-    void write_nearer_mvp(void *dst, double aspect, double nearer);
-
-    /**
      * project answers where a point of the world falls on a picture of the given size.
      * 29-11-2026
      *
@@ -124,7 +110,7 @@ struct camera_t : public vc::object_t {
 /**
  * camera_register_meta makes the camera usable from Lua: vc.camera_create() answers a new camera,
  * and a camera shows x, y, z, yaw, pitch, fov, znear, zfar and given_view as members and
- * write_mvp, write_nearer_mvp, project and ground_point as methods. 02-12-2026
+ * write_mvp, project and ground_point as methods. 02-12-2026
  *
  * @param vs  The state the camera is registered in.
  *

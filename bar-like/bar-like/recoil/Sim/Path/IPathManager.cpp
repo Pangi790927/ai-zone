@@ -2,7 +2,7 @@
 
 #include "IPathManager.h"
 #include "QTPFS/PathManager.h"
-#include "HAPFS/PathManager.h"
+// bar-like: QTPFS is the only path finder bar-like has, and no other is read here
 #include "System/Log/ILog.h"
 
 IPathManager nullPathManager;
@@ -15,7 +15,7 @@ IPathManager* IPathManager::GetInstance(int type) {
 
 		switch (type) {
 			case NOPFS_TYPE: { typeStr = "NO";                                          } break;
-			case HAPFS_TYPE: { typeStr = "HA"; pathManager = new HAPFS::CPathManager(); } break;
+			// bar-like: QTPFS is the only path finder that is made here
 			case QTPFS_TYPE: { typeStr = "QT"; pathManager = new QTPFS::PathManager();  } break;
 		}
 

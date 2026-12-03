@@ -56,36 +56,6 @@ void camera_t::write_mvp(void *dst, double aspect, double px, double py, double 
     memcpy(dst, glm::value_ptr(mvp), 16 * sizeof(float));
 }
 
-/* Answers the depth a view gives a point that is endlessly far away, which is the depth its
-far end comes close to. A view without perspective gives every distance the same weight and
-has no such depth; the answer is 0 then, and `has` is cleared. 02-12-2026 */
-static float camera_endless_depth(const glm::mat4 &view_proj, bool *has) {
-    const glm::vec3 depth_row(view_proj[0][2], view_proj[1][2], view_proj[2][2]);
-    const glm::vec3 weight_row(view_proj[0][3], view_proj[1][3], view_proj[2][3]);
-    const float weight = glm::dot(weight_row, weight_row);
-    *has = weight > 1e-12f;
-    return *has ? glm::dot(depth_row, weight_row) / weight : 0.0f;
-}
-
-void camera_t::write_nearer_mvp(void *dst, double aspect, double nearer) {
-    if (!dst || nearer >= 1.0)
-        throw vc::except_t("write_nearer_mvp needs a place to write to and a part below 1");
-    glm::mat4 matrix = camera_view_proj(*this, aspect);
-    bool perspective = false;
-    const float endless = camera_endless_depth(matrix, &perspective);
-    /* The depth of a view with perspective is its depth at endless distance plus a number
-    divided by the distance, so a point is brought nearer by dividing that second part by
-    what is left of the distance. Without perspective the depth itself is lowered.
-    02-12-2026 */
-    for (int column = 0; column < 4; column++) {
-        float &depth = matrix[column][2];
-        const float weight = matrix[column][3];
-        depth = perspective ? (depth - endless * (float)nearer * weight) / (float)(1.0 - nearer)
-                : depth - (float)nearer * weight;
-    }
-    memcpy(dst, glm::value_ptr(matrix), 16 * sizeof(float));
-}
-
 std::vector<double> camera_t::project(double wx, double wy, double wz, double width,
         double height)
 {
@@ -99,31 +69,9 @@ std::vector<double> camera_t::project(double wx, double wy, double wz, double wi
     };
 }
 
-/* The length of one step along the line of sight while the ground is searched for, in world
-units. A hill narrower than this could be stepped over. 30-11-2026 */
+/* The shortest stride along the line of sight while the ground is searched for, in world
+units. A hill narrower than this could be stepped over. 02-12-2026 */
 static const double CAMERA_PICK_STEP = 0.25;
-
-/* Answers how far a point of the line of sight is above the ground; below it the answer is
-negative. 30-11-2026 */
-static double camera_above_ground(ground_t &ground, glm::dvec3 from, glm::dvec3 dir, double t) {
-    glm::dvec3 at = from + dir * t;
-    return at.y - ground.height(at.x, at.z);
-}
-
-/* Narrows the stretch of the line of sight between a point above the ground and a point below
-it down to the point where the line meets the ground. 30-11-2026 */
-static double camera_meet_ground(ground_t &ground, glm::dvec3 from, glm::dvec3 dir, double above,
-        double below)
-{
-    for (int i = 0; i < 48; i++) {
-        double mid = (above + below) / 2.0;
-        if (camera_above_ground(ground, from, dir, mid) > 0.0)
-            above = mid;
-        else
-            below = mid;
-    }
-    return (above + below) / 2.0;
-}
 
 std::vector<double> camera_t::ground_point(double sx, double sy, double width, double height,
         vc::ref_t<ground_t> ground)
@@ -132,23 +80,19 @@ std::vector<double> camera_t::ground_point(double sx, double sy, double width, d
         throw vc::except_t("ground_point was given no ground");
     /* The place is taken back into the world at the near and at the far end of the view, and
     the line between the two is walked from the camera until it goes under the ground.
-    30-11-2026 */
+    02-12-2026 */
     glm::mat4 to_world = glm::inverse(camera_view_proj(*this, width / height));
     glm::vec2 ndc(sx / width * 2.0 - 1.0, sy / height * 2.0 - 1.0);
     glm::vec4 near_pt = to_world * glm::vec4(ndc, 0.0f, 1.0f);
     glm::vec4 far_pt = to_world * glm::vec4(ndc, 1.0f, 1.0f);
     glm::dvec3 from = glm::dvec3(near_pt) / (double)near_pt.w;
-    glm::dvec3 dir = glm::dvec3(far_pt) / (double)far_pt.w - from;
-    double step = CAMERA_PICK_STEP / glm::length(dir);
-    if (camera_above_ground(*ground, from, dir, 0.0) <= 0.0)
+    glm::dvec3 to = glm::dvec3(far_pt) / (double)far_pt.w;
+    double part = ground_line_meets(*ground, {from.x, from.y, from.z}, {to.x, to.y, to.z},
+            CAMERA_PICK_STEP, 0.0);
+    if (part < 0.0)
         return {0.0, 0.0, 0.0};
-    for (double t = step; t <= 1.0; t += step) {
-        if (camera_above_ground(*ground, from, dir, t) > 0.0)
-            continue;
-        glm::dvec3 hit = from + dir * camera_meet_ground(*ground, from, dir, t - step, t);
-        return {hit.x, hit.z, 1.0};
-    }
-    return {0.0, 0.0, 0.0};
+    glm::dvec3 hit = from + (to - from) * part;
+    return {hit.x, hit.z, 1.0};
 }
 
 int camera_register_meta(vc::virt_state_t *vs) {
@@ -164,7 +108,6 @@ int camera_register_meta(vc::virt_state_t *vs) {
 
     VC_REGISTER_MEMBER_FUNCTION(vs, camera_t, write_mvp, void *, double, double, double, double,
             double, double, double);
-    VC_REGISTER_MEMBER_FUNCTION(vs, camera_t, write_nearer_mvp, void *, double, double);
     VC_REGISTER_MEMBER_FUNCTION(vs, camera_t, project, double, double, double, double, double);
     VC_REGISTER_MEMBER_FUNCTION(vs, camera_t, ground_point, double, double, double, double,
             vc::ref_t<ground_t>);

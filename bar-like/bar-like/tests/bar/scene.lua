@@ -14,9 +14,9 @@
 --- model the game draws of it appears and stands on the ground of bar-like, and that the ring
 --- the game draws around it lies where the camera of the scene puts it. From above the map, in
 --- a third saved frame, it checks that the grid of the ground lies where Recoil's view puts
---- it and that the scene and the game's own drawing meet at the edges of the map with one
---- depth; the checks themselves are in tests/bar_ground.lua. Last it checks that Recoil
---- follows the window to another size. 01-12-2026
+--- it and that the ground goes on, with its grid, beyond the edges of the rectangle Recoil
+--- plays on; the checks themselves are in tests/bar_ground.lua. Last it checks that Recoil
+--- follows the window to another size. 02-12-2026
 
 local vc = require("virt_composer")
 local harness = require("tests.harness")
@@ -286,10 +286,9 @@ end
 
 --- Gives Recoil the camera that looks at the whole map from above, which stands at one place
 --- whatever the game did with the usual camera, and saves that frame. It checks that the
---- grid of the ground of bar-like is drawn in it where Recoil's view puts it, and, at the
---- edges of the map, that the scene of bar-like and the game's own drawing agree on where a
---- place is and on what lies before what. Recoil gets its usual camera back afterwards.
---- 01-12-2026
+--- grid of the ground of bar-like is drawn in it where Recoil's view puts it, and that the
+--- ground goes on beyond the edges of the rectangle Recoil plays on. Recoil gets its usual
+--- camera back afterwards. 02-12-2026
 local function check_overview(game)
     vc.recoil_setting("CamModeName", OVERVIEW_CAMERA)
     harness.check(ground.wait_for_camera(game), "Recoil's camera comes to rest above the map")
@@ -297,7 +296,7 @@ local function check_overview(game)
     harness.frames(game, 1, path)
     local picture = harness.read_ppm(path)
     ground.check_grid(game, picture, MAP_SIDE)
-    ground.check_map_edge(game, picture, MAP_SIDE)
+    ground.check_beyond_edges(game, picture, MAP_SIDE)
     vc.recoil_setting("CamModeName", USUAL_CAMERA)
     harness.check(ground.wait_for_camera(game), "Recoil's camera comes back to rest")
 end

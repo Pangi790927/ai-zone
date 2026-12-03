@@ -119,18 +119,17 @@ local function patch_is(picture, px, py, colour)
     return 2 * same > looked
 end
 
---- check_beyond checks, in a frame that shows the east edge of the map inside a part of the
---- window that shows a picture of the ground, that the game's own ground beyond the edge
---- is in that picture too, as the game draws it there when RecoilEngine's ground drawer
---- tells it to. In the middle row of the part, the test finds the column at which the map
---- ends: around 20 pixels before it the picture holds the value `inside`, and around 40
---- pixels after it the value `beyond`. 02-12-2026
---- @param part    buffers.NORMAL or buffers.COLOUR.
---- @param side    The length of a side of the map, in world units.
---- @param beyond  What the game's own ground has in the picture, as three bytes.
---- @param inside  What the ground of the map has in it.
---- @param what    The words that name the picture in the log.
-function buffers.check_beyond(game, picture, part, side, beyond, inside, what)
+--- check_beyond checks, in a frame that shows the east edge of the rectangle RecoilEngine
+--- plays on inside a part of the window that shows a picture of the ground, that the
+--- picture holds the ground of bar-like beyond the edge as it holds it inside. In the
+--- middle row of the part, the test finds the column at which the rectangle ends: around
+--- 20 pixels before it and around 40 pixels after it the picture holds the value `held`.
+--- 02-12-2026
+--- @param part  buffers.NORMAL or buffers.COLOUR.
+--- @param side  The length of a side of the rectangle, in world units.
+--- @param held  What the flat ground has in the picture, as three bytes.
+--- @param what  The words that name the picture in the log.
+function buffers.check_beyond(game, picture, part, side, held, what)
     local width, height = game.input.window_size()
     local row, edge = (part[2] + part[4]) // 2, nil
     for column = part[1], part[3] do
@@ -142,16 +141,17 @@ function buffers.check_beyond(game, picture, part, side, beyond, inside, what)
         end
     end
     local shown = edge ~= nil and edge - 30 > part[1] and edge + 50 < part[3]
-    harness.check(shown, "the east edge of the map is shown inside " .. what)
+    harness.check(shown, "the east edge of the rectangle is shown inside " .. what)
     if not shown then
         return
     end
     local r, g, b = picture.pixel(edge + 40, row)
-    print(string.format("buffers: beyond the edge of the map %s holds %d %d %d", what, r, g, b))
-    harness.check(patch_is(picture, edge + 40, row, beyond), what .. " holds the game's "
-            .. "own ground beyond the edge of the map: " .. r .. " " .. g .. " " .. b)
-    harness.check(patch_is(picture, edge - 20, row, inside), what .. " holds the ground "
-            .. "of the map inside the edge")
+    print(string.format("buffers: beyond the edge of the rectangle %s holds %d %d %d", what, r,
+            g, b))
+    harness.check(patch_is(picture, edge + 40, row, held), what .. " holds the ground beyond "
+            .. "the edge of the rectangle: " .. r .. " " .. g .. " " .. b)
+    harness.check(patch_is(picture, edge - 20, row, held), what .. " holds the ground "
+            .. "inside the edge")
 end
 
 buffers.UP, buffers.GREY = UP, GREY

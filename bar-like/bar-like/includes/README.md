@@ -35,19 +35,23 @@ in one order for every source file.
 |                            | type of Recoil's objects. A source file of Recoil reads only this  |
 |                            | part.                                                              |
 | `app_composer.h`           | The options of a run, and what Lua asks about the run: testing,    |
-|                            | whether the program was started with a match, the directory it was |
+|                            | whether the program was started with a match, the map and the      |
+|                            | place on it that the command line names, the directory it was      |
 |                            | started in, time, the yield between frames.                        |
 | `input_composer.h`         | The functions Lua gets for the window, for a test's scripted       |
 |                            | devices, and for handing the devices to RecoilEngine. Its inner    |
 |                            | header is in `input_composer/`.                                    |
 | `recoil_composer/`         | The inner header of the bridge for the textures of the ground.     |
 | `camera_composer.h`        | `camera_t`, the eye the world is drawn from.                       |
-| `map_composer.h`           | `flat_map_t`, the map with one height everywhere, which is a       |
-|                            | ground.                                                            |
+| `map_composer.h`           | The maps, each of which is a ground: `flat_map_t`, with one height |
+|                            | everywhere, and `hill_map_t`, the map of hills. `moved_ground_t`   |
+|                            | is a ground that answers as another ground answers a distance      |
+|                            | further on.                                                        |
 | `recoil_object_composer.h` | The composer type that every object of RecoilEngine carries.       |
 | `recoil_composer.h`        | The bridge to the engine of RecoilEngine linked into the program:  |
 |                            | the functions that start Recoil, let it make one step, stop it and |
-|                            | read its units, and `recoil_map_t`, the map Recoil is given.       |
+|                            | read its units, `recoil_look_at`, which brings the camera of the   |
+|                            | match to a place, and `recoil_map_t`, the map Recoil is given.     |
 | `recoil_unit_composer.h`   | `recoil_unit_t`, the handle a script holds of one unit of Recoil,  |
 |                            | and the Lua functions of the bridge.                               |
 | `gl_layer.h`               | What the rest of bar-like asks of the OpenGL layer. Its inner      |
@@ -58,8 +62,9 @@ in one order for every source file.
 |                            | offers is declared in `gl_layer/gl_glsl.h`.                        |
 | `gl_draw_composer.h`       | The Lua functions that replay OpenGL's recorded frame with Vulkan. |
 |                            | Its inner headers are in `gl_draw/`.                               |
-| `shapes_composer.h`        | The functions that write the vertices of the grid, the box and the |
-|                            | rectangle.                                                         |
+| `ground_pieces_composer.h` | `ground_pieces_t`, which chooses the pieces of the ground a view   |
+|                            | shows, keeps them on the card and records their draws. Its inner   |
+|                            | header is in `ground_pieces_composer/`.                            |
 | `vku_extra_composer.h`     | The Vulkan pieces that the composer of utils does not expose yet.  |
 | `vulkan_compat.h`          | The Vulkan constants that this machine's headers are too old to    |
 |                            | have.                                                              |

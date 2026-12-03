@@ -1,9 +1,11 @@
 --- @file mapinfo.lua
---- This file describes the flat map of bar-like to RecoilEngine, in the form Recoil reads the
---- description of any map. The directory it stands in is a map archive for Recoil, and it
---- holds nothing else: the heights come from the ground of bar-like, through
---- src/recoil/recoil_ground_map.cpp, and not from a file. A key that is not written here keeps
---- the value Recoil gives it by default. Recoil asks for every key in lower case. 01-12-2026
+--- This file describes the ground of bar-like to RecoilEngine, in the form Recoil reads the
+--- description of any map. Whichever map of bar-like a match is played on, flat or not,
+--- Recoil is told this one description, under the name the first of those maps gave it. The
+--- directory it stands in is a map archive for Recoil, and it holds nothing else: the
+--- heights come from the ground of bar-like, through src/recoil/recoil_ground_map.cpp, and
+--- not from a file. A key that is not written here keeps the value Recoil gives it by
+--- default. Recoil asks for every key in lower case. 02-12-2026
 
 local mapinfo = {
     --- The name a start script asks for the map by. 01-12-2026
@@ -18,9 +20,16 @@ local mapinfo = {
     depend      = {"Map Helper v1"},
     mapfile     = "maps/bar_like_flat.ground",
 
-    --- Explosions do not dig into the ground, so the ground stays the plane that bar-like
-    --- says it is. 01-12-2026
+    --- Explosions do not dig into the ground, so the ground stays what the map of bar-like
+    --- says it is. 02-12-2026
     notdeformable = true,
+
+    --- The map has no plane of water: where its ground lies below the height of water,
+    --- nothing is drawn over it. The ground of bar-like goes on beyond the rectangle Recoil
+    --- plays on, and the game takes this switch as the sign of a map that has nothing to
+    --- mirror beyond its edges: the part of its interface that draws mirrored copies of the
+    --- map around it takes itself out when it reads the switch. 02-12-2026
+    voidwater = true,
 
     --- The fog begins and ends beyond the farthest distance Recoil draws to, so nothing is
     --- seen through it; the maps the game generates itself give these values. Without them

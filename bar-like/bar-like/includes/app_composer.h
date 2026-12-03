@@ -13,6 +13,12 @@ struct app_options_t {
                                     its scripts and its data. RecoilEngine moves the program
                                     to a directory of its own when it starts, so what is read
                                     later is named from here. 01-12-2026 */
+    std::string map = "flat";       /* The name of the map the world is made on; the world
+                                    knows the names. 02-12-2026 */
+    double      place_x = 0;        /* Where on the map the world lies: the x of the corner
+                                    of the rectangle RecoilEngine plays on, in world units
+                                    of the map. 02-12-2026 */
+    double      place_z = 0;        /* The z of that corner. 02-12-2026 */
     bool        bar = false;        /* True when the program was started with a match of
                                     Beyond All Reason, which the engine of RecoilEngine
                                     inside the program plays. 02-12-2026 */
@@ -21,16 +27,19 @@ struct app_options_t {
 };
 
 /**
- * app_parse_args reads the command line into the options. `--bar`, which comes last, starts a
- * match of Beyond All Reason: everything after it is the command line that RecoilEngine
- * receives. `--test <file.lua>` ahead of it makes the program run that test. Without `--bar`
- * no match is started and the program shows the ground alone, which is how the tests that
- * need no match run. 02-12-2026
+ * app_parse_args reads the command line into the options. Its words come in this order, and
+ * each may be left out: `--test <file.lua>` makes the program run that test; `--map <name>`
+ * names the map the world is made on, which is the flat one otherwise; `--place <x> <z>` puts
+ * the world at that place of the map, which is the map's origin otherwise; `--bar`, which
+ * comes last, starts a match of Beyond All Reason, and everything after it is the command
+ * line that RecoilEngine receives. Without `--bar` no match is started and the program shows
+ * the ground alone, which is how the tests that need no match run. 02-12-2026
  *
  * @param argc, argv  The command line as main received it.
  * @param opts        Where the options are written.
  *
- * @return 0 on success and -1 on an argument it does not know, after printing the usage.
+ * @return 0 on success and -1 on an argument it does not know or a place that is not two
+ *         numbers, after printing the usage.
  */
 int app_parse_args(int argc, char const *argv[], app_options_t *opts);
 
@@ -52,6 +61,9 @@ int app_hide_windows();
  * | vc.app_root()        | It answers the directory the program was started in.                   |
  * | vc.app_wants_bar()   | It answers whether the program was started with a match of Beyond All  |
  * |                      | Reason. 02-12-2026                                                     |
+ * | vc.app_map()         | It answers the name of the map the world is to be made on. 02-12-2026  |
+ * | vc.app_place()       | It answers {x, z}, the place of the map the world is to lie at.        |
+ * |                      | 02-12-2026                                                             |
  * | vc.app_recoil_args() | It answers the command line for RecoilEngine, as a list of texts.      |
  * | vc.app_env(name)     | It answers the value of a variable of the environment the program was  |
  * |                      | started in, or the empty text when there is none. 02-12-2026           |

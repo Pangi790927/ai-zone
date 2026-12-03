@@ -30,9 +30,10 @@ namespace {
 /* The map that bar-like gave, kept until Recoil loads its map. 01-12-2026 */
 recoil_map_t given_map;
 
-/* The map of bar-like as Recoil keeps a map. The heights are asked from the ground once, when
-the object is made; what Recoil's simulation changes afterwards stays in Recoil's grids and the
-ground of bar-like does not learn of it. 01-12-2026 */
+/* The map of bar-like as Recoil keeps a map. The heights are asked from the ground once, in
+one question for the whole rectangle, when the object is made; what Recoil's simulation
+changes afterwards stays in Recoil's grids and the ground of bar-like does not learn of it.
+02-12-2026 */
 class ground_read_map_t final : public CReadMap {
 public:
     explicit ground_read_map_t(const recoil_map_t& map);
@@ -114,13 +115,10 @@ ground_read_map_t::ground_read_map_t(const recoil_map_t& map) {
 
     const int corners_x = map.squares_x + 1;
     const int corners_z = map.squares_z + 1;
+    static_assert(SQUARE_SIZE == GROUND_STEP, "the ground answers its exact heights at the "
+            "corners of Recoil's squares");
     sim_heights.resize(corners_x * corners_z);
-    for (int z = 0; z < corners_z; z++) {
-        for (int x = 0; x < corners_x; x++) {
-            const double height = map.ground->height(x * SQUARE_SIZE, z * SQUARE_SIZE);
-            sim_heights[z * corners_x + x] = static_cast<float>(height);
-        }
-    }
+    map.ground->heights(0.0, 0.0, corners_x, corners_z, sim_heights.data());
     seen_heights = sim_heights;
 
     heightMapSyncedPtr = &sim_heights;
@@ -259,6 +257,10 @@ void ground_read_map_t::update_patches(const SRectangle& corners) {
 void bar_like_give_map(const recoil_map_t& map) {
     given_map = map;
     ground_drawer_forget_view();
+}
+
+const recoil_map_t& bar_like_given_map() {
+    return given_map;
 }
 
 CReadMap* bar_like_read_map() {

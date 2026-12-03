@@ -4,10 +4,10 @@
 --- OpenGL wrote them, a copy out of it into a texture, the answers to the reading back of
 --- pixels, the depth of the scene of bar-like in it, and that the picture takes a new size of
 --- the window. Every test scene begins as a frame of RecoilEngine does: the window is cleared
---- and then given the scene of bar-like, the ground seen from near one of its corners, which
---- is what shows where OpenGL drew nothing after that. The test reads the saved frames.
---- Places are named as OpenGL names them, by column and by row counted from the bottom.
---- 02-12-2026
+--- and then given the scene of bar-like, the ground seen from near with nothing above its
+--- far end, which is what shows where OpenGL drew nothing after that. The test reads the
+--- saved frames. Places are named as OpenGL names them, by column and by row counted from
+--- the bottom. 02-12-2026
 
 local vc = require("virt_composer")
 local harness = require("tests.harness")
@@ -79,25 +79,16 @@ local function same_colour(r, g, b, colour)
             and math.abs(b - colour[3]) <= 2
 end
 
---- How near the edge of the drawn ground a place may lie, in world units, before the pixel
---- that shows it is left out as neither ground nor empty. 02-12-2026
-local EDGE = 0.4
-
 --- Answers whether the scene of bar-like drew something at a pixel, named as OpenGL names
 --- it: true where the pixel shows the ground, false where it shows none, and nil where it
---- shows the ground near its edge. The camera is asked which place of the ground the pixel
---- shows. 02-12-2026
+--- lies where the ground ends. The camera is asked what the pixel shows. 02-12-2026
 local function scene_drew(game, x, y)
-    local width, height = game.input.window_size()
-    local grid = game.world.grid
-    local at = game.world.camera():ground_point(x + 0.5, height - 1 - y + 0.5, width, height,
-            game.world.ground())
-    local off = math.max(math.abs(at[1] - grid.x), math.abs(at[2] - grid.z))
-    local reach = grid.half_cells * grid.cell
-    if at[3] ~= 0 and math.abs(off - reach) <= EDGE then
+    local _, height = game.input.window_size()
+    local at = harness.ground_at(game, x, height - 1 - y)
+    if at == nil then
         return nil
     end
-    return at[3] ~= 0 and off < reach
+    return at ~= false
 end
 
 --- Checks every seventh pixel of a rectangle of a picture against what the depth of the scene
@@ -127,7 +118,7 @@ end
 --- to (520, 425) is nearer than everything of the scene and hides the ground under it. The
 --- yellow rectangle from (570, 210) to (790, 620) lies behind everything the scene draws,
 --- so the ground with its grid stays as it is in front of it, and it shows only above the
---- far edge of the ground, where the scene drew nothing. 02-12-2026
+--- far end of the ground, where the scene drew nothing. 02-12-2026
 local function check_ground(game, plain)
     local picture = harness.gl_scene(game, "window_ground")
     local near, far = {370, 320, 520, 425}, {570, 210, 790, 620}

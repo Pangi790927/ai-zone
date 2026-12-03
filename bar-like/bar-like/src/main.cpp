@@ -12,7 +12,6 @@
 #include "gl_draw_composer.h"
 #include "input_composer.h"
 #include "recoil_composer.h"
-#include "shapes_composer.h"
 #include "vku_extra_composer.h"
 
 #include "virt_composer_end.h"
@@ -30,10 +29,10 @@ static int register_all(vc::virt_state_t *vs, const app_options_t *opts) {
     ASSERT_FN(vku_extra_register_meta(vs));
     ASSERT_FN(app_register_meta(vs, opts));
     ASSERT_FN(input_register_meta(vs));
-    ASSERT_FN(shapes_register_meta(vs));
     ASSERT_FN(camera_register_meta(vs));
     ASSERT_FN(map_register_meta(vs));
     ASSERT_FN(ground_register_meta(vs));
+    ASSERT_FN(ground_pieces_register_meta(vs));
     ASSERT_FN(recoil_unit_register_meta(vs));
     ASSERT_FN(gl_draw_register_meta(vs));
     return 0;

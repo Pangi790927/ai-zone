@@ -1,11 +1,12 @@
 --- @file bar_far.lua
 --- This module is not a test: it holds the checks of tests/bar/far.lua, which looks at a
---- match of Beyond All Reason from afar and beyond the edges of the map. From afar,
---- RecoilEngine's fog fades what is drawn toward one colour by its distance from the eye,
---- and the ground of bar-like must fade as the units on it do. Beyond the edges of the map
---- the game draws a ground of its own, eight mirrored copies of the map, which it shades
---- by the direction the ground faces. The checks read saved frames at pixels the camera of
---- the scene names for places of the world. 02-12-2026
+--- match of Beyond All Reason from afar and beyond the edges of the rectangle RecoilEngine
+--- plays on. From afar, RecoilEngine's fog fades what is drawn toward one colour by its
+--- distance from the eye, and the ground of bar-like must fade as the units on it do.
+--- Beyond the edges of the rectangle the ground of bar-like goes on; the game has a part of
+--- its interface that draws mirrored copies of a map there, darker than the map, which is
+--- off on the ground of bar-like. The checks read saved frames at pixels the camera of the
+--- scene names for places of the world. 02-12-2026
 
 local harness = require("tests.harness")
 local ground = require("tests.bar_ground")
@@ -18,13 +19,13 @@ local far = {}
 local FOG = {0.7 * 255, 0.7 * 255, 0.8 * 255}
 local UNIT_FOG = {255, 255, 255}
 
---- The lightness of the ground of the map, as a byte, and what the game makes of it beyond
---- the edges: it keeps three tenths of the lightness, and adds half of how much the ground
---- faces the sun, which on flat ground is the height of the sun. Recoil's sun stands at
---- (0, 1, 2) when a map names none. 02-12-2026
+--- The lightness of the ground of the flat map, as a byte, and the lightness the game's
+--- mirrored copies of the map would have beyond the edges, were they drawn: the game keeps
+--- three tenths of the lightness, and adds half of how much the ground faces the sun, which
+--- on flat ground is the height of the sun. Recoil's sun stands at (0, 1, 2) when a map
+--- names none. 02-12-2026
 local GROUND = 128
 local MIRROR = GROUND * 0.3 * (1 + 0.5 * 1 / math.sqrt(5))
-far.MIRROR = MIRROR
 
 --- Answers the mean colour of the pixels within a number of pixels of a place of a
 --- picture, as three numbers. 02-12-2026
@@ -127,9 +128,9 @@ function far.check_fogged(game, unit, clear, misty, fog, bound)
             .. "gives " .. text_of(want_unit))
 end
 
---- Answers the lightness of the game's own ground at a place beyond the map, or nil when
---- the place lies outside the free part of the window. 02-12-2026
-local function mirror_light(game, picture, x, z)
+--- Answers the lightness of the ground at a place beyond the rectangle, or nil when the
+--- place lies outside the free part of the window. 02-12-2026
+local function light_beyond(game, picture, x, z)
     local px, py = ground.world_pixel(game, x, z)
     if not px then
         return nil
@@ -138,16 +139,19 @@ local function mirror_light(game, picture, x, z)
     return (colour[1] + colour[2] + colour[3]) / 3
 end
 
---- check_corner checks the game's own ground around one corner of the map, in a frame that
---- shows the corner. Three of its eight mirrored copies of the map meet there: one beyond
---- each of the two edges and one beyond the corner. The test looks at both sides of each
---- of the two borders between them, 150 world units from the corner and 40 from the
---- border. On the flat map every copy has the shade the game's formula gives for ground
---- that faces up, to within 3 of 255, so the two sides of a border have one shade.
+--- check_corner checks the ground beyond the edges of the rectangle RecoilEngine plays on,
+--- around one corner of it, in a frame that shows the corner. Beyond a corner three parts
+--- of the plane meet: one beyond each of the two edges and one beyond both. The test looks
+--- at both sides of each of the two borders between them, 150 world units from the corner
+--- and 40 from the border, which is 22 world units or more from every line of the grid. On
+--- the flat map every such place has the lightness of the ground itself, to within 3 of
+--- 255: the ground of bar-like is drawn there, the game darkens nothing of it, and the
+--- game's mirrored copies of the map, which would be far darker, are not drawn over it.
 --- 02-12-2026
 --- @param picture  The saved frame.
 --- @param x, z     The corner, in world units.
---- @param out_x    1 when the map ends toward growing x at this corner, and -1 otherwise.
+--- @param out_x    1 when the rectangle ends toward growing x at this corner, and -1
+---                 otherwise.
 --- @param out_z    The same along z.
 --- @param what     The words that name the corner in the log.
 function far.check_corner(game, picture, x, z, out_x, out_z, what)
@@ -156,20 +160,18 @@ function far.check_corner(game, picture, x, z, out_x, out_z, what)
         {x + out_x * 40, z + out_z * 150, x - out_x * 40, z + out_z * 150},
     }
     for at, border in ipairs(borders) do
-        local corner_side = mirror_light(game, picture, border[1], border[2])
-        local edge_side = mirror_light(game, picture, border[3], border[4])
+        local corner_side = light_beyond(game, picture, border[1], border[2])
+        local edge_side = light_beyond(game, picture, border[3], border[4])
         harness.check(corner_side ~= nil and edge_side ~= nil, what .. ": both sides of "
                 .. "border " .. at .. " lie in the view")
         if corner_side and edge_side then
-            print(string.format("far mirrors, %s: at border %d the shades are %.1f and %.1f; "
-                    .. "the formula gives %.1f", what, at, corner_side, edge_side, MIRROR))
-            harness.check(math.abs(corner_side - edge_side) <= 2, string.format("%s: the two "
-                    .. "copies of the map at border %d have one shade: %.1f and %.1f", what,
-                    at, corner_side, edge_side))
-            harness.check(math.abs(corner_side - MIRROR) <= 3 and math.abs(edge_side - MIRROR)
-                    <= 3, string.format("%s: the copies at border %d have the shade of "
-                    .. "ground that faces up, %.1f: %.1f and %.1f", what, at, MIRROR,
-                    corner_side, edge_side))
+            print(string.format("far beyond, %s: at border %d the ground is %.1f and %.1f "
+                    .. "light; the ground itself is %d, and mirrored copies would be %.1f",
+                    what, at, corner_side, edge_side, GROUND, MIRROR))
+            harness.check(math.abs(corner_side - GROUND) <= 3 and math.abs(edge_side - GROUND)
+                    <= 3, string.format("%s: beyond the edges at border %d the ground of "
+                    .. "bar-like is drawn, as light as the ground itself, %d: %.1f and %.1f",
+                    what, at, GROUND, corner_side, edge_side))
         end
     end
 end

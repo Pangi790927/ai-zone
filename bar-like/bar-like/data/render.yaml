@@ -45,30 +45,39 @@ fbs:
   m_type: vku::framebuffs_t
   m_renderpass: !ref rp
 
-# Every shape is drawn by the same two shaders, which take a matrix (64 bytes) as a push
-# constant. 02-12-2026
-shape_vert_spirv:
+# The ground is drawn in pieces by three shaders. One places a vertex, one paints the colour
+# of the ground with the lines of its grid, and one paints the direction the ground faces in
+# the place of a colour. They take 80 bytes of push constants: the matrix of a piece and four
+# numbers of the grid. 02-12-2026
+ground_vert_spirv:
   m_shader_type: VKU_SPIRV_VERTEX
-  m_source_path: shaders/shape.vert
-shape_frag_spirv:
+  m_source_path: shaders/ground.vert
+ground_frag_spirv:
   m_shader_type: VKU_SPIRV_FRAGMENT
-  m_source_path: shaders/shape.frag
-shape_vert:
+  m_source_path: shaders/ground.frag
+ground_normal_frag_spirv:
+  m_shader_type: VKU_SPIRV_FRAGMENT
+  m_source_path: shaders/ground_normal.frag
+ground_vert:
   m_type: vku::shader_t
   m_device: !ref dev
-  m_spirv: !ref shape_vert_spirv
-shape_frag:
+  m_spirv: !ref ground_vert_spirv
+ground_frag:
   m_type: vku::shader_t
   m_device: !ref dev
-  m_spirv: !ref shape_frag_spirv
+  m_spirv: !ref ground_frag_spirv
+ground_normal_frag:
+  m_type: vku::shader_t
+  m_device: !ref dev
+  m_spirv: !ref ground_normal_frag_spirv
 pl_lay:
   m_type: vku::pipeline_layout_t
   m_device: !ref dev
   m_desc_set_layouts: []
   m_push_ranges:
-    - m_stage_flags: VK_SHADER_STAGE_VERTEX_BIT
+    - m_stage_flags: [VK_SHADER_STAGE_VERTEX_BIT, VK_SHADER_STAGE_FRAGMENT_BIT]
       m_offset: 0
-      m_size: 64
+      m_size: 80
 
 # The renderer of src/gl_draw/ replays what the OpenGL layer recorded into pictures of its
 # own. Three of its draws cover a whole picture with another one, and share the vertex shader
@@ -105,11 +114,13 @@ gl_ground_frag:
   m_device: !ref dev
   m_spirv: !ref gl_ground_frag_spirv
 
-# A vertex of a shape is a position and then a colour, three floats each. 29-11-2026
-shape_input:
+# A vertex of a piece of the ground is 20 bytes: its place as three floats, the direction the
+# ground faces as four signed bytes, and the colour of the ground as four unsigned bytes.
+# 02-12-2026
+ground_input:
   m_type: vkc::vertex_input_desc_t
   m_binding: 0
-  m_stride: SIZEOF_VEC_3F + SIZEOF_VEC_3F
+  m_stride: SIZEOF_VEC_3F + 8
   m_in_rate: VK_VERTEX_INPUT_RATE_VERTEX
   m_attrs:
     - m_location: 0
@@ -118,51 +129,41 @@ shape_input:
       m_offset: 0
     - m_location: 1
       m_binding: 0
-      m_format: VK_FORMAT_R32G32B32_SFLOAT
+      m_format: VK_FORMAT_R8G8B8A8_SNORM
       m_offset: SIZEOF_VEC_3F
+    - m_location: 2
+      m_binding: 0
+      m_format: VK_FORMAT_R8G8B8A8_UNORM
+      m_offset: SIZEOF_VEC_3F + 4
 
-# One pipeline draws lines (the grid) and one draws triangles (the surface of the ground).
-# The lines are tested against the depth of what was drawn and write none of their own, so
-# that the picture of depth holds the surface of the ground under the grid and not the grid.
-# 02-12-2026
-pl_lines:
-  m_type: bl::pipeline_t
-  m_width: !ref width
-  m_height: !ref height
-  m_renderpass: !ref rp
-  m_input_desc: !ref shape_input
-  m_topology: VK_PRIMITIVE_TOPOLOGY_LINE_LIST
-  m_shaders: [!ref shape_vert, !ref shape_frag]
-  m_pipeline_layout: !ref pl_lay
-  m_depth_write: 0
-pl_tris:
+# One pipeline draws the pieces of the ground in their colours, with the grid, and one draws
+# them with the direction the ground faces in the place of a colour. The vertices and the
+# indices of the pieces are kept by src/ground_pieces/, in buffers it makes as pieces are
+# asked for. 02-12-2026
+pl_ground:
   m_type: vku::pipeline_t
   m_width: !ref width
   m_height: !ref height
   m_renderpass: !ref rp
-  m_input_desc: !ref shape_input
+  m_input_desc: !ref ground_input
   m_topology: VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST
-  m_shaders: [!ref shape_vert, !ref shape_frag]
+  m_shaders: [!ref ground_vert, !ref ground_frag]
+  m_pipeline_layout: !ref pl_lay
+pl_ground_normals:
+  m_type: vku::pipeline_t
+  m_width: !ref width
+  m_height: !ref height
+  m_renderpass: !ref rp
+  m_input_desc: !ref ground_input
+  m_topology: VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST
+  m_shaders: [!ref ground_vert, !ref ground_normal_frag]
   m_pipeline_layout: !ref pl_lay
 
-# The shapes are written into mesh_staging on the processor and then copied into mesh_vbuff on
-# the card, one after the other. The largest are the two meshes of the surface of the ground,
-# of 590 kilobytes each. 02-12-2026
-mesh_staging:
+# A test writes numbers into this block of memory before it gives them to a test scene of the
+# OpenGL layer, such as the matrix of the camera. 02-12-2026
+test_numbers:
   m_type: vkc::cpu_buffer_t
-  m_size: 2097152
-mesh_vbuff:
-  m_type: vku::buffer_t
-  m_device: !ref dev
-  m_size: 2097152
-  m_usage_flags: [VK_BUFFER_USAGE_VERTEX_BUFFER_BIT, VK_BUFFER_USAGE_TRANSFER_DST_BIT]
-  m_sharing_mode: VK_SHARING_MODE_EXCLUSIVE
-  m_memory_flags: VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT
-
-# The push constants of one draw are written here before they are recorded. 02-12-2026
-push_data:
-  m_type: vkc::cpu_buffer_t
-  m_size: 64
+  m_size: 128
 
 # A test copies a frame into this buffer to save it; it holds one frame at the opening size.
 # 29-11-2026

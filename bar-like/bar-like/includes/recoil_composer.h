@@ -17,7 +17,8 @@
  * recoil_map_t is the map that bar-like gives to RecoilEngine. Recoil keeps a map as a grid of
  * heights with edges, so it is given a rectangle of the ground: the rectangle starts at the
  * origin of the ground and runs toward growing x and z, and one unit of length of Recoil is
- * one world unit of bar-like. 01-12-2026
+ * one world unit of bar-like. A rectangle that lies elsewhere on a map is given as a ground
+ * whose origin lies there, a moved_ground_t. 02-12-2026
  */
 struct recoil_map_t {
     /* The ground the heights are asked from. Without one, Recoil loads a map of its own kind,
@@ -155,6 +156,18 @@ int recoil_log_seen(const std::string &text);
  * @return 0 on success and -1 while no match runs.
  */
 int recoil_set_fog(double start, double end);
+
+/**
+ * recoil_look_at brings the camera of the match to look at a place of the ground, at once,
+ * the way a script of the game does with Spring.SetCameraTarget: the camera keeps its
+ * distance from the ground and the way it looks. The place may lie beyond the rectangle
+ * RecoilEngine plays on. It is called between two steps, once a match runs. 02-12-2026
+ *
+ * @param x, z  The place, in world units.
+ *
+ * @return 0 on success and -1 while no match runs.
+ */
+int recoil_look_at(double x, double z);
 
 /**
  * recoil_window_resized tells RecoilEngine that the size of its window changed, the way its

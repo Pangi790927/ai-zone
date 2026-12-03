@@ -205,32 +205,6 @@ static co::task<vc::ref_t<vc::object_t>> build_instance(vc::virt_state_t *vs,
     co_return obj->to_related<vc::object_t>();
 }
 
-/* Builds the pipeline that a config asks for with `m_type: bl::pipeline_t`. 02-12-2026 */
-static co::task<vc::ref_t<vc::object_t>> build_pipeline(vc::virt_state_t *vs,
-        const std::string &node_name, fkyaml::node &node)
-{
-    const auto width = co_await vc::resolve_int(vs, node["m_width"]);
-    const auto height = co_await vc::resolve_int(vs, node["m_height"]);
-    auto rp = co_await vc::resolve_obj<vku::renderpass_t>(vs, node["m_renderpass"]);
-    if (!node["m_shaders"].is_sequence())
-        throw vc::except_t("m_shaders must be an array");
-    std::vector<vc::ref_t<vku::shader_t>> shaders;
-    for (auto &shader : node["m_shaders"])
-        shaders.push_back(co_await vc::resolve_obj<vku::shader_t>(vs, shader));
-    const auto topology = vc::get_enum_val<VkPrimitiveTopology>(node["m_topology"]);
-    auto input = co_await vc::resolve_obj<vkc::vertex_input_desc_t>(vs, node["m_input_desc"]);
-    auto layout = co_await vc::resolve_obj<vku::pipeline_layout_t>(vs,
-            node["m_pipeline_layout"]);
-    vku::pipeline_state_t state;
-    state.m_depth_write = node["m_depth_write"].is_null()
-            || co_await vc::resolve_int(vs, node["m_depth_write"]);
-
-    auto obj = vku::pipeline_t::create(width, height, rp, shaders, topology, input->vid, layout,
-            {}, nullptr, state);
-    vc::mark_dependency_solved(vs, node_name, obj->to_related<vc::object_t>());
-    co_return obj->to_related<vc::object_t>();
-}
-
 int vku_extra_register_meta(vc::virt_state_t *vs) {
     ASSERT_FN(vc::add_lua_tab_funcs(vs, {
         {"begin_rpass_clear", vc::luaw_function_wrapper<begin_rpass_clear, cmdbuff_p,
@@ -254,6 +228,5 @@ int vku_extra_register_meta(vc::virt_state_t *vs) {
 
     ASSERT_FN(vc::add_named_builder_callback(vs, "bl::swapchain_t", build_swapchain));
     ASSERT_FN(vc::add_named_builder_callback(vs, "bl::instance_t", build_instance));
-    ASSERT_FN(vc::add_named_builder_callback(vs, "bl::pipeline_t", build_pipeline));
     return 0;
 }

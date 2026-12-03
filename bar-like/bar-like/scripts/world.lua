@@ -1,43 +1,54 @@
 --- @file world.lua
---- This module is the world the scene shows: the flat map of bar-like, the camera the scene is
---- drawn from, and the match of Beyond All Reason that RecoilEngine, linked into the program,
---- plays on that map. It starts the match when the program was started with one, lets Recoil
---- make one turn of its loop for every drawn frame, reads Recoil's units and brings the camera
---- to the view Recoil draws its world from. The game draws its units and has an interface of
---- its own, so the scene of bar-like draws the ground alone, and the keyboard and the mouse
---- are handed to Recoil. A program that was started without a match shows the ground from
---- where init puts the camera, and nothing happens in its world; the tests that need no match
---- run that way. 02-12-2026
+--- This module is the world the scene shows: the ground, the camera the scene is drawn from,
+--- and the match of Beyond All Reason that RecoilEngine, linked into the program, plays. The
+--- ground is a part of a map without edges: the map and the place of the world on it are
+--- named on the command line of the program. The module starts the match when the program
+--- was started with one, lets Recoil make one turn of its loop for every drawn frame, reads
+--- Recoil's units and brings the camera to the view Recoil draws its world from. The game
+--- draws its units and has an interface of its own, so the scene of bar-like draws the
+--- ground alone, and the keyboard and the mouse are handed to Recoil. A program that was
+--- started without a match shows the ground from where init puts the camera, and nothing
+--- happens in its world; the tests that need no match run that way. 02-12-2026
 
 local vc = require("virt_composer")
 local input = require("scripts.input")
 
 local world = {}
 
---- The map is flat, this many world units above the height at which Recoil puts the surface of
---- water. Recoil plays on a rectangle of it that has this many squares along each side; a
---- square is 8 world units wide. 01-12-2026
-local GROUND_LEVEL = 100
+--- The maps the world can be made on, each by the name the command line of the program
+--- gives it, with the function that makes it. A map of one's own is added here. The flat
+--- map lies 100 world units above the height at which Recoil puts the surface of water.
+--- 02-12-2026
+local MAPS = {
+    flat = function() return vc.flat_map_create(100) end,
+    hills = function() return vc.hill_map_create() end,
+}
+
+--- Recoil plays on a rectangle of the map that has this many squares along each side; a
+--- square is 8 world units wide. Where the corner of the rectangle lies on the map is said
+--- by the command line of the program, as vc.app_place() answers it. Recoil, the camera and
+--- everything in this world count a place from that corner. 02-12-2026
 local MAP_SQUARES = 512
 local SQUARE = 8
 local MAP_SIDE = MAP_SQUARES * SQUARE
 
 --- Until Recoil has drawn a world, the camera stands beyond one edge of the rectangle, high
---- enough to see all of it: `x`, `y`, `z` and `pitch` place it, and `znear` and `zfar` are the
---- nearest and the farthest distance that is drawn. 02-12-2026
-local VIEW = {x = MAP_SIDE / 2, y = GROUND_LEVEL + 2400, z = MAP_SIDE / 2 + 2900, pitch = -0.75,
+--- enough to see all of it: `x`, `above` and `z` place it, `above` being its height over
+--- the ground under it, `pitch` turns it down, and `znear` and `zfar` are the nearest and the
+--- farthest distance that is drawn. 02-12-2026
+local VIEW = {x = MAP_SIDE / 2, above = 2400, z = MAP_SIDE / 2 + 2900, pitch = -0.75,
         znear = 2.0, zfar = 30000.0}
 
---- grid is the grid that is drawn on the ground: `x` and `z` of its centre, `half_cells`, how
---- many cells it reaches to each side, and `cell`, how wide a cell is. It covers the rectangle
---- Recoil plays on, with a line every 8 squares. 02-12-2026
-world.grid = {x = MAP_SIDE / 2, z = MAP_SIDE / 2, half_cells = MAP_SQUARES / 16, cell = 8 * SQUARE}
+--- grid is the grid that is painted on the ground: `x` and `z` of its two centre lines,
+--- which cross in the middle of the rectangle Recoil plays on, `cell`, how wide a cell is,
+--- and `major`, how many cells lie between two brighter lines. A line runs every 8 squares.
+--- 02-12-2026
+world.grid = {x = MAP_SIDE / 2, z = MAP_SIDE / 2, cell = 8 * SQUARE, major = 8}
 
---- ground_colour is the colour the surface of the ground is filled with, as {red, green,
---- blue}, each from 0 to 1 and written the way a screen shows it: one plain grey, the middle
---- between black and white. Recoil is told the colour too, and gives it wherever the game asks
---- for a picture of the ground, such as the one its small map shows, so that what the game
---- draws with that picture matches the ground the scene draws. 02-12-2026
+--- ground_colour is the one colour Recoil gives the game wherever the game asks for a
+--- picture of the ground, such as the one its small map shows, as {red, green, blue}, each
+--- from 0 to 1 and written the way a screen shows it: the middle between black and white,
+--- which is the grey of a ground whose map says nothing about colours. 02-12-2026
 world.ground_colour = {128 / 255, 128 / 255, 128 / 255}
 
 local ground = nil
@@ -72,10 +83,28 @@ end
 --- Answers a camera that stands and looks as VIEW says. 02-12-2026
 local function make_camera()
     local cam = vc.camera_create()
-    cam.x, cam.y, cam.z = VIEW.x, VIEW.y, VIEW.z
+    cam.x, cam.z = VIEW.x, VIEW.z
+    cam.y = ground:height(VIEW.x, VIEW.z) + VIEW.above
     cam.pitch = VIEW.pitch
     cam.znear, cam.zfar = VIEW.znear, VIEW.zfar
     return cam
+end
+
+--- Answers the ground of the world: the map the command line names, seen from the place of
+--- the map it names. 02-12-2026
+local function make_ground()
+    local name = vc.app_map()
+    local make = MAPS[name]
+    if not make then
+        local known = {}
+        for each in pairs(MAPS) do
+            known[#known + 1] = each
+        end
+        table.sort(known)
+        error("The world knows no map named " .. name .. "; it knows " .. table.concat(known, ", "))
+    end
+    local place = vc.app_place()
+    return vc.moved_ground_create(make(), place[1], place[2])
 end
 
 --- Starts RecoilEngine with the command line the program was given for it, on the rectangle
@@ -102,14 +131,15 @@ end
 --- init makes the ground and the camera, and starts the match when the program was started
 --- with one. It is called once, before anything else of this module. 02-12-2026
 function world.init()
-    ground = vc.flat_map_create(GROUND_LEVEL)
+    ground = make_ground()
     camera = make_camera()
     if vc.app_wants_bar() then
         start_match()
     end
 end
 
---- ground answers the ground of the world, as the functions of the engine take it.
+--- ground answers the ground of the world, as the functions of the engine take it. A place
+--- is counted on it as Recoil counts it, from the corner of the rectangle Recoil plays on.
 --- 02-12-2026
 function world.ground()
     return ground

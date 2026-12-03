@@ -20,5 +20,6 @@ that Recoil's own source files read alone. 01-12-2026 */
 #include "ground.h"
 #include "map_composer.h"
 #include "recoil_unit_composer.h"
+#include "ground_pieces_composer.h"
 
 #endif

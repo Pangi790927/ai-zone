@@ -242,7 +242,7 @@ end
 --- are even: no line crosses them. Patches 850 world units from it, beyond that reach,
 --- show the lines where they lie on the map, and are darker in the mean than the patches
 --- inside. Beyond the edges of the map, 850 and 1150 world units from the commander, where
---- the game draws a ground of its own, nothing is darkened. At least three patches of each
+--- the ground of bar-like goes on, nothing is darkened. At least three patches of each
 --- kind must lie in the view. 02-12-2026
 --- @param picture  The saved frame, as harness.read_ppm answers it.
 --- @param side     The length of a side of the map, in world units.

@@ -18,11 +18,6 @@
  * field: `m_checking_layers` lists layers that are asked for only in a program that checks its
  * calls of Vulkan, see vku_extra_check_calls. 01-12-2026
  *
- * A config also gains the type `bl::pipeline_t`, which builds a pipeline of utils from the
- * fields `vku::pipeline_t` takes and one more optional field: `m_depth_write` (1 by default)
- * tells whether what the pipeline draws is written into the picture of depth; with 0 it is
- * still tested against that picture and leaves it as it is. 02-12-2026
- *
  * | Lua function                             | What it does                                    |
  * |------------------------------------------|-------------------------------------------------|
  * | vc.begin_rpass_clear(cbuff, fbs, img, r, | It begins the render pass of fbs on picture     |

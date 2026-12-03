@@ -16,21 +16,28 @@ of bar-like's own, with troops, a free camera, selection and orders, which was r
 
 ## How it is built
 
-| Part    | Where                        | What it does                                        |
-|---------|------------------------------|-----------------------------------------------------|
-| frame   | `scripts/main.lua`           | It runs one frame: the input, one turn of the       |
-|         |                              | world, drawing.                                     |
-| world   | `scripts/world.lua`          | It holds the flat map, the camera and the match of  |
-|         |                              | Beyond All Reason: it starts RecoilEngine, lets it  |
-|         |                              | make one turn a frame, reads its units and brings   |
-|         |                              | the camera to the view Recoil draws from.           |
-| ground  | `interfaces/ground.h`,       | C++ answers how high the ground is at a place, from |
-|         | `includes/map_composer.h`    | the flat map; see `../map/README.md`.               |
-| camera  | `includes/camera_composer.h` | C++ holds the camera and makes its matrices.        |
-| shapes  | `includes/shapes_composer.h` | C++ writes the vertices of the grid and of the      |
-|         |                              | surface of the ground.                              |
-| drawing | `scripts/render.lua`,        | Lua records the draws of a frame on the Vulkan      |
-|         | `data/render.yaml`           | objects that the config declares.                   |
+| Part    | Where                               | What it does                                    |
+|---------|-------------------------------------|-------------------------------------------------|
+| frame   | `scripts/main.lua`                  | It runs one frame: the input, one turn of the   |
+|         |                                     | world, drawing.                                 |
+| world   | `scripts/world.lua`                 | It holds the ground, the camera and the match   |
+|         |                                     | of Beyond All Reason: it makes the map the      |
+|         |                                     | command line names, starts RecoilEngine, lets   |
+|         |                                     | it make one turn a frame, reads its units and   |
+|         |                                     | brings the camera to the view Recoil draws      |
+|         |                                     | from.                                           |
+| ground  | `interfaces/ground.h`,              | C++ answers the questions about the ground from |
+|         | `includes/map_composer.h`           | a map; see `../map/README.md`.                  |
+| camera  | `includes/camera_composer.h`        | C++ holds the camera and makes its matrices.    |
+| pieces  | `includes/ground_pieces_composer.h` | C++ chooses the pieces of the ground a view     |
+|         |                                     | shows, finer near the eye, asks the map for the |
+|         |                                     | ones it does not have, keeps them on the card   |
+|         |                                     | and records their draws.                        |
+| shaders | `shaders/ground.*`                  | The fragment shader paints the grid on the      |
+|         |                                     | ground from the place of each pixel, so the     |
+|         |                                     | lines run on across the pieces.                 |
+| drawing | `scripts/render.lua`,               | Lua records the draws of a frame on the Vulkan  |
+|         | `data/render.yaml`                  | objects that the config declares.               |
 
 ## Decisions
 
@@ -42,6 +49,13 @@ of bar-like's own, with troops, a free camera, selection and orders, which was r
   Recoil in it. With it went the troops, the mock mover, the hill map, the free camera with its two
   modes, selection, orders and the simulation in fixed steps, and the decisions that were about
   them. One module, `scripts/world.lua`, is the world.
+- 02-12-2026: The ground is drawn in pieces that the map answers, in levels of detail around the
+  eye, and on beyond the rectangle Recoil plays on. The grid is no longer lines of its own: the
+  fragment shader paints it, one pixel wide at any distance, and lets the lines of a kind fade where
+  they would lie closer than a few pixels. The feature that wrote the vertices of shapes is gone.
+- 03-12-2026: Recoil's cameras ask the ground of bar-like about everything beyond the rectangle
+  Recoil plays on, so the view the scene is drawn from goes anywhere on the map; see
+  `../map/README.md`.
 
 ## Open points
 

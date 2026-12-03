@@ -1,13 +1,14 @@
 --- @file bar_ground.lua
 --- This module holds the checks a test makes of the ground of bar-like in a saved frame of a
 --- match of Beyond All Reason, in the program that has the OpenGL layer. The scene of bar-like
---- draws the ground, a plain grey surface with a grid of lines on it, from Recoil's view, and
---- its picture is put into OpenGL's picture with its depth; the game draws everything else
---- with OpenGL. The checks tell, from the pixels, that the two are one picture: that the
---- grid lies where Recoil's view puts it, that what the game draws lies where the camera of
---- the scene puts it, and that each hides the other as their depths ask. Colours are told
---- apart loosely, because the game lays its own light and its own shade over the picture
---- and sharpens it. 02-12-2026
+--- draws the ground, a grey surface with a grid of lines on it, from Recoil's view, and its
+--- picture is put into OpenGL's picture with its depth; the game draws everything else with
+--- OpenGL. The checks tell, from the pixels, that the two are one picture: that the grid
+--- lies where Recoil's view puts it, that what the game draws lies where the camera of the
+--- scene puts it, and that each hides the other as their depths ask. A place is looked for
+--- at the height the ground of the world has there, so the checks hold on any map. Colours
+--- are told apart loosely, because the game lays its own light and its own shade over the
+--- picture and sharpens it. 02-12-2026
 
 local vc = require("virt_composer")
 local harness = require("tests.harness")
@@ -43,12 +44,6 @@ local function is_surface(r, g, b)
     return r >= 80 and math.abs(r - g) <= 10 and math.abs(b - r) <= 10
 end
 
---- Answers whether a pixel shows one plain grey, with or without the blue of far air: its
---- red and its green are nearly the same and its blue is not far from them. 02-12-2026
-local function is_plain(r, g, b)
-    return math.abs(r - g) <= 12 and math.abs(b - r) <= 40
-end
-
 --- Answers whether a pixel shows the green of the ring the game draws around the commander.
 --- 01-12-2026
 local function is_ring(r, g, b)
@@ -68,14 +63,20 @@ local function near(picture, x, y, test)
     return false
 end
 
+--- height answers how high the ground of the world is at a place. 02-12-2026
+function ground.height(game, x, z)
+    return game.world.ground():height(x, z)
+end
+
 --- world_pixel answers the pixel a place of the world is drawn at through the camera of the
 --- scene, or nil when that pixel lies outside the free part of the window. 02-12-2026
 --- @param x, z  The place on the plane, in world units.
---- @param y     The height of the place; the level of the ground when it is left out.
+--- @param y     The height of the place; the height of the ground there when it is left out.
 --- @return px, py  The column and the row of the pixel, counted from the top left corner.
 function ground.world_pixel(game, x, z, y)
     local width, height = game.input.window_size()
-    local place = game.world.camera():project(x, y or ground.LEVEL, z, width, height)
+    local place = game.world.camera():project(x, y or ground.height(game, x, z), z, width,
+            height)
     local px, py = math.floor(place[1]), math.floor(place[2])
     if place[3] == 0 or px < FREE[1] or px > FREE[3] or py < FREE[2] or py > FREE[4] then
         return nil
@@ -83,6 +84,12 @@ function ground.world_pixel(game, x, z, y)
     return px, py
 end
 local world_pixel = ground.world_pixel
+
+--- What tells a line of the grid, the surface of the ground and the game's ring in a
+--- pixel, and the search around a pixel, for the checks of tests/bar_slopes.lua.
+--- 02-12-2026
+ground.is_line, ground.is_surface, ground.is_ring, ground.near = is_line, is_surface, is_ring,
+        near
 
 --- wait_for_camera runs frames until Recoil's camera has come to rest: the game moves it by
 --- itself when a match begins, and it glides to a new view when a setting changes it. The
@@ -96,7 +103,7 @@ function ground.wait_for_camera(game)
     local last, still = "", 0
     for _ = 1, 600 do
         harness.frames(game, 1)
-        local place = cam:project(2048, ground.LEVEL, 2048, width, height)
+        local place = cam:project(2048, ground.height(game, 2048, 2048), 2048, width, height)
         local now = string.format("%.2f %.2f %.2f %.1f %.1f", cam.x, cam.y, cam.z, place[1],
                 place[2])
         still = now == last and still + 1 or 0
@@ -253,82 +260,87 @@ function ground.check_cells(game, picture, unit)
             .. "of the grid: " .. gaps .. " of " .. looked)
 end
 
---- Answers how many of the places looked at along a walk outward from an edge of the map,
---- from 40 to 200 world units beyond it, show the plain grey of the game's ground there,
---- and how many places were looked at. 01-12-2026
+--- Answers how many of the places looked at along a walk outward from an edge of the
+--- rectangle, from 40 to 200 world units beyond it, show the ground of bar-like, its
+--- surface or a line of its grid, and how many places were looked at. 02-12-2026
 --- @param place  A function that answers the x and the z of the place a number of world units
 ---               inside the edge.
-local function plain_beyond(game, picture, place)
-    local plain, looked = 0, 0
+local function ground_beyond(game, picture, place)
+    local shown, looked = 0, 0
     for outside = 40, 200, 40 do
         local x, z = place(-outside)
         local px, py = world_pixel(game, x, z)
         if px then
+            local r, g, b = picture.pixel(px, py)
             looked = looked + 1
-            plain = plain + (is_plain(picture.pixel(px, py)) and 1 or 0)
+            shown = shown + ((is_surface(r, g, b) or near(picture, px, py, is_line)) and 1 or 0)
         end
     end
-    return plain, looked
+    return shown, looked
 end
 
---- Answers whether a dim line of the grid that runs up to an edge of the map ends there:
---- 18 world units inside the edge the pixel the camera of the scene names shows the line,
---- and 18 beyond the edge no pixel around the named one does. It answers nil where either
---- place lies outside the free part of the window. 02-12-2026
+--- Answers whether a dim line of the grid that runs up to an edge of the rectangle runs on
+--- across it: 18 world units inside the edge and 18 beyond it, the pixel the camera of the
+--- scene names shows the line. It answers nil where either place lies outside the free part
+--- of the window. 02-12-2026
 --- @param place  A function that answers the x and the z of the place a number of world units
 ---               inside the edge, on the line.
-local function line_ends_at_edge(game, picture, place)
+local function line_crosses_edge(game, picture, place)
     local in_x, in_y = world_pixel(game, place(18))
     local out_x, out_y = world_pixel(game, place(-18))
     if not in_x or not out_x then
         return nil
     end
-    return near(picture, in_x, in_y, is_line) and not near(picture, out_x, out_y, is_line)
+    return near(picture, in_x, in_y, is_line) and near(picture, out_x, out_y, is_line)
 end
 
---- check_map_edge checks, in a frame taken from above the map, that the ground of bar-like
---- ends at the edges of the map and that the game's own ground begins there. The map is
---- the square from 0 to `side` world units. The game draws a ground of its own beyond the
---- edges, with OpenGL and through Recoil's view, at the heights it reads from the texture
---- of the map's heights and in the colour of the picture of the ground; it has no grid.
---- Every dim line of the grid that runs up to an edge shows 18 world units inside the edge,
---- which is three pixels, and does not show 18 beyond it: that fails when the picture of
---- the scene is shifted against the camera of the scene, and when the game's ground lies
---- over the map or leaves a gap before it. Beyond the edge the game's ground is the plain
---- grey the map of bar-like gives for its picture, and shows no scraps of other textures.
---- 02-12-2026
+--- check_beyond_edges checks, in a frame taken from above the map, that the ground of
+--- bar-like goes on beyond the edges of the rectangle RecoilEngine plays on, the square from
+--- 0 to `side` world units, as one ground with the ground inside. Every dim line of the
+--- grid that runs up to an edge shows 18 world units inside the edge, which is three
+--- pixels, and 18 beyond it, where the camera of the scene puts it: that fails when the
+--- ground ends at the edge, when the picture of the scene is shifted against the camera of
+--- the scene, and when something the game draws lies over the ground there. Farther out,
+--- up to 200 world units beyond the edge, every place looked at shows the surface of the
+--- ground or a line of its grid. 02-12-2026
 --- @param picture  The saved frame, as harness.read_ppm answers it.
---- @param side     The length of a side of the map, in world units.
-function ground.check_map_edge(game, picture, side)
+--- @param side     The length of a side of the rectangle, in world units.
+function ground.check_beyond_edges(game, picture, side)
     local edges = {
         function(along, inside) return along, inside end,
         function(along, inside) return along, side - inside end,
         function(along, inside) return inside, along end,
         function(along, inside) return side - inside, along end,
     }
-    local looked, right, plain, plain_of = 0, 0, 0, 0
+    local looked, right, shown, shown_of = 0, 0, 0, 0
     for _, edge in ipairs(edges) do
         for along = CELL * 3, side - CELL * 2, CELL * 4 do
             local function place(inside)
                 return edge(along, inside)
             end
-            local ends = line_ends_at_edge(game, picture, place)
-            if ends ~= nil and not is_bright_line(along) then
+            local crosses = line_crosses_edge(game, picture, place)
+            if crosses ~= nil and not is_bright_line(along) then
                 looked = looked + 1
-                right = right + (ends and 1 or 0)
+                right = right + (crosses and 1 or 0)
             end
-            local shown, of = plain_beyond(game, picture, place)
-            plain, plain_of = plain + shown, plain_of + of
+            --- The places beside the line are looked at half a cell along the edge from it.
+            --- 02-12-2026
+            local beyond, of = ground_beyond(game, picture, function(inside)
+                return edge(along + CELL / 2, inside)
+            end)
+            shown, shown_of = shown + beyond, shown_of + of
         end
     end
-    print(string.format("gl map edge: of %d lines of the grid that run up to an edge of the "
-            .. "map, %d end at the edge; of %d places beyond the edge, %d show the plain grey "
-            .. "of the game's ground", looked, right, plain_of, plain))
-    harness.check(looked >= 8, "the edges of the map lie inside the view: " .. looked)
-    harness.check(right == looked, "the ground of bar-like ends where the camera of the "
-            .. "scene puts the edge of the map: " .. right .. " of " .. looked .. " lines")
-    harness.check(plain_of >= 20 and plain >= plain_of * 0.95, "the game's ground beyond "
-            .. "the map is one plain grey: " .. plain .. " of " .. plain_of .. " places")
+    print(string.format("gl beyond the edges: of %d lines of the grid that run up to an edge "
+            .. "of the rectangle, %d run on across it; of %d places beyond the edges, %d show "
+            .. "the ground of bar-like", looked, right, shown_of, shown))
+    harness.check(looked >= 8, "the edges of the rectangle lie inside the view: " .. looked)
+    harness.check(right == looked, "the grid of the ground runs on across the edges of the "
+            .. "rectangle, where the camera of the scene puts it: " .. right .. " of " .. looked
+            .. " lines")
+    harness.check(shown_of >= 20 and shown == shown_of, "the ground of bar-like is drawn "
+            .. "beyond the edges of the rectangle: at " .. shown .. " of " .. shown_of
+            .. " places")
 end
 
 --- Answers, for the 360 directions around the commander, the pixels the camera of the scene
@@ -387,7 +399,8 @@ end
 function ground.check_ring(game, picture, after, unit)
     local cam = game.world.camera()
     local width, height = game.input.window_size()
-    local base = cam:project(unit.x, ground.LEVEL, unit.z, width, height)
+    local base = cam:project(unit.x, ground.height(game, unit.x, unit.z), unit.z, width,
+            height)
     local least, most, found = math.huge, 0, 0
     for turn = 0, 7 do
         local dx, dy = math.cos(turn * math.pi / 4), math.sin(turn * math.pi / 4)
@@ -424,14 +437,17 @@ function ground.check_ring(game, picture, after, unit)
 end
 
 --- Answers how many of the places of a stretch of a line of the grid, taken every 2 world
---- units along x at one z, show the line. 02-12-2026
-local function line_pixels(game, picture, z, from_x, to_x)
+--- units along x at one z, show the line: at the very pixel the camera names, or, with
+--- `around`, within a pixel of it. 02-12-2026
+local function line_pixels(game, picture, z, from_x, to_x, around)
     local shown, looked = 0, 0
     for x = from_x, to_x, 2 do
         local px, py = world_pixel(game, x, z)
         if px then
+            local seen = around and near(picture, px, py, is_line)
+                    or is_line(picture.pixel(px, py))
             looked = looked + 1
-            shown = shown + (is_line(picture.pixel(px, py)) and 1 or 0)
+            shown = shown + (seen and 1 or 0)
         end
     end
     return shown, looked
@@ -442,13 +458,17 @@ end
 --- its body: beside the commander the line is seen, and where the body stands before it the
 --- pixels show the body and not the line. That fails when the depth the scene left in
 --- OpenGL's picture is nearer than the commander, and it fails when the grid is not in the
---- picture at all. 01-12-2026
+--- picture at all. 02-12-2026
 --- @param picture  The saved frame, as harness.read_ppm answers it.
 --- @param unit     The player's commander.
-function ground.check_standing(game, picture, unit)
+--- @param leaning  True on ground that leans, where the line runs aslant through the
+---                 picture: beside the commander it is then looked for within a pixel of
+---                 the pixel the camera names.
+function ground.check_standing(game, picture, unit, leaning)
     local behind = math.floor(unit.z / CELL) * CELL
-    local left, left_of = line_pixels(game, picture, behind, unit.x - 100, unit.x - 60)
-    local right, right_of = line_pixels(game, picture, behind, unit.x + 60, unit.x + 100)
+    local left, left_of = line_pixels(game, picture, behind, unit.x - 100, unit.x - 60, leaning)
+    local right, right_of = line_pixels(game, picture, behind, unit.x + 60, unit.x + 100,
+            leaning)
     local over, over_of = line_pixels(game, picture, behind, unit.x - 12, unit.x + 12)
     print(string.format("gl standing: the line behind the commander shows at %d of %d places "
             .. "left of it, %d of %d right of it and %d of %d where its body is", left,

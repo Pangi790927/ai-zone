@@ -46,18 +46,42 @@ function harness.frames_until(game, most, condition)
     return condition()
 end
 
---- look_from_near puts the camera of a test without a match near the corner of the ground
---- where x and z are least: 12 world units above the ground, 32 from the edge to its left
---- and 50 from the edge ahead of it, looking at that edge and down. The ground, those two
---- edges and what lies beyond them are then seen from near. 02-12-2026
+--- look_from_near puts the camera of a test without a match 12 world units above the ground
+--- near the corner of the world where x and z are least, 32 from the edge to its left and
+--- 50 from the edge ahead of it, looking at that edge and a little down. The ground has no
+--- edges, so the lower two thirds of the window show ground from near, most of it beyond
+--- the rectangle RecoilEngine would play on, and the upper third shows what lies above the
+--- farthest ground that is drawn. 02-12-2026
 --- @param game  The game, as a test receives it.
 function harness.look_from_near(game)
     local world = game.world
-    local cam, grid = world.camera(), world.grid
-    local reach = grid.half_cells * grid.cell
-    cam.x, cam.z = grid.x - reach + 32, grid.z - reach + 50
+    local cam = world.camera()
+    cam.x, cam.z = 32, 50
     cam.y = world.ground():height(cam.x, cam.z) + 12
-    cam.yaw, cam.pitch = 0, -0.55
+    cam.yaw, cam.pitch = 0, -0.25
+end
+
+--- How many rows above and below a pixel must show what the pixel shows, ground or none,
+--- for ground_at to tell what the pixel shows. 02-12-2026
+local SURE_ROWS = 4
+
+--- ground_at answers what a pixel of the window shows of the ground, as the camera of the
+--- world tells it: the place of the ground that is drawn there, false where no ground is
+--- drawn, and nil where the pixel lies within a few rows of where the ground ends against
+--- what lies above it, so that a row more or less would decide. 02-12-2026
+--- @param px, py  The column of the pixel, and its row counted from the top.
+--- @return A table with the `x` and the `z` of the place, false, or nil.
+function harness.ground_at(game, px, py)
+    local width, height = game.input.window_size()
+    local cam, ground = game.world.camera(), game.world.ground()
+    local at = cam:ground_point(px + 0.5, py + 0.5, width, height, ground)
+    for _, row in ipairs({py - SURE_ROWS, py + SURE_ROWS}) do
+        local other = cam:ground_point(px + 0.5, row + 0.5, width, height, ground)
+        if (other[3] ~= 0) ~= (at[3] ~= 0) then
+            return nil
+        end
+    end
+    return at[3] ~= 0 and {x = at[1], z = at[2]}
 end
 
 --- click presses and releases a mouse button at one place of the window. 29-11-2026

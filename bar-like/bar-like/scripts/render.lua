@@ -1,14 +1,15 @@
 --- @file render.lua
---- This module draws a frame. The scene of bar-like is the ground of the world: a surface
---- with a grid on it. In the program without the OpenGL layer the scene is drawn straight
---- into the window. In the program with the layer it is drawn into a picture of its own,
---- which the replay of OpenGL's recorded drawing puts into the picture of OpenGL's window
---- where that drawing asks for it, and that picture is then shown, so that what RecoilEngine
---- and the game draw and the scene share one picture and one depth. The ground is drawn
---- into two more pictures there, for the pictures a game reads the ground from. A frame is
---- handed to the card and not waited for: the card draws it while the world makes its next
---- step, and the next frame waits for it before it records anything. The module uses the
---- Vulkan objects that data/render.yaml declares. 02-12-2026
+--- This module draws a frame. The scene of bar-like is the ground of the world, drawn in
+--- pieces around the camera, with a grid painted on it. In the program without the OpenGL
+--- layer the scene is drawn straight into the window. In the program with the layer it is
+--- drawn into a picture of its own, which the replay of OpenGL's recorded drawing puts into
+--- the picture of OpenGL's window where that drawing asks for it, and that picture is then
+--- shown, so that what RecoilEngine and the game draw and the scene share one picture and
+--- one depth. The ground is drawn into two more pictures there, for the pictures a game
+--- reads the ground from. A frame is handed to the card and not waited for: the card draws
+--- it while the world makes its next step, and the next frame waits for it before it
+--- records anything. The module uses the Vulkan objects that data/render.yaml declares.
+--- 02-12-2026
 
 local vc = require("virt_composer")
 local world = require("scripts.world")
@@ -19,16 +20,13 @@ local render = {}
 --- 02-12-2026
 local CLEAR_COLOR = {0.07, 0.08, 0.10}
 
---- The part of its distance from the eye by which a line of the grid is drawn nearer than
---- the surface of the ground it lies on, so that the surface does not hide it. 02-12-2026
-local GRID_NEARER = 0.01
+--- How many pixels wide a cell of a piece of the ground may be drawn before a finer piece
+--- is taken in its place. A smaller number draws the ground finer and costs more triangles:
+--- at 6 the card needs about half a millisecond more for a frame than at 12. 02-12-2026
+local CELL_PIXELS = 12
 
---- The push constants of a draw are a matrix of 64 bytes. 02-12-2026
-local PUSH_SIZE = 64
-
---- Where each shape sits in the vertex buffer: name -> {offset = bytes, count = vertices}.
---- 29-11-2026
-local meshes = {}
+--- The drawer of the ground in pieces, which init makes. 02-12-2026
+local pieces = nil
 
 --- True when the swapchain no longer matches its window, as happens when the window changes
 --- size, and has to be made again before the next frame. 29-11-2026
@@ -43,17 +41,6 @@ local function to_linear(channel)
     return ((channel + 0.055) / 1.055) ^ 2.4
 end
 
---- Writes one shape into the staging block, copies it to the card after the shapes already
---- there, and remembers where it went. `fill` is the function that writes the shape. 29-11-2026
-local function upload_mesh(name, next_offset, fill)
-    local staging = vc.mesh_staging
-    local count = fill(staging:data(), staging:size())
-    local bytes = count * vc.shape_vertex_size()
-    vc.copy_from_cpu_to_gpu(vc.cp, vc.mesh_vbuff, staging:data(), bytes, next_offset)
-    meshes[name] = {offset = next_offset, count = count}
-    return next_offset + bytes
-end
-
 --- How many draws of recorded OpenGL drawing the last frame replayed. 01-12-2026
 render.gl_items = 0
 
@@ -63,54 +50,39 @@ render.gl_items = 0
 --- 02-12-2026
 render.times = {replay = 0, hand = 0, wait = 0}
 
---- init copies the shapes of the ground to the card and makes the renderer of recorded
---- OpenGL drawing. It is called once, after the world was made and before the first frame.
---- 02-12-2026
+--- init makes the drawer of the ground and the renderer of recorded OpenGL drawing. It is
+--- called once, after the world was made and before the first frame. 02-12-2026
 function render.init()
     vc.gl_draw_init(vc.dev, vc.cp, vc.rp,
             {vc.gl_window_vert, vc.gl_window_frag, vc.gl_scene_frag, vc.gl_ground_frag})
-    local offset = 0
+    pieces = vc.ground_pieces_create(vc.dev, world.ground())
+end
+
+--- ground_pieces answers the drawer of the ground in pieces, which tells what it chose for
+--- the last frame. 02-12-2026
+function render.ground_pieces()
+    return pieces
+end
+
+--- Chooses the pieces of the ground the camera sees in a picture of a size, and has the
+--- ones that are new asked from the ground and written to the card. The card must be done
+--- with the frame before. 02-12-2026
+local function choose_ground(cam, width, height)
     local grid = world.grid
-    local fill = world.ground_colour
-    offset = upload_mesh("grid", offset, function(ptr, cap)
-        return vc.grid_mesh(ptr, cap, grid.x, grid.z, grid.half_cells, grid.cell,
-                world.ground())
-    end)
-    offset = upload_mesh("ground", offset, function(ptr, cap)
-        return vc.ground_mesh(ptr, cap, grid.x, grid.z, grid.half_cells, grid.cell,
-                world.ground(), fill[1], fill[2], fill[3])
-    end)
-    upload_mesh("ground_normals", offset, function(ptr, cap)
-        return vc.ground_normal_mesh(ptr, cap, grid.x, grid.z, grid.half_cells, grid.cell,
-                world.ground())
-    end)
+    pieces:choose(cam, width / height, height, CELL_PIXELS,
+            {grid.x, grid.z, grid.cell, grid.major})
 end
 
---- Records the draw of one shape with the matrix already written in the push block.
+--- Records the draws of the ground as the camera sees it, in its colours and with its
+--- grid. 02-12-2026
+local function draw_ground()
+    pieces:draw(vc.cbuff, vc.pl_ground, vc.pl_lay)
+end
+
+--- Records the draws of the ground with the direction it faces in the place of its colour.
 --- 02-12-2026
-local function draw_mesh(pipeline, name)
-    local mesh = meshes[name]
-    vc.cbuff:push_consts(vc.pl_lay, vc.VK_SHADER_STAGE_VERTEX_BIT, 0, PUSH_SIZE,
-            vc.push_data:data())
-    vc.cbuff:bind_vert_buffs(0, {{vc.mesh_vbuff, mesh.offset}})
-    vc.cbuff:draw(pipeline, mesh.count)
-end
-
---- Records the draws of the ground as the camera sees it: its surface, and over it the
---- lines of its grid, a little nearer to the eye. 02-12-2026
-local function draw_ground(cam, aspect)
-    local push = vc.push_data:data()
-    cam:write_mvp(push, aspect, 0, 0, 0, 1, 1, 1)
-    draw_mesh(vc.pl_tris, "ground")
-    cam:write_nearer_mvp(push, aspect, GRID_NEARER)
-    draw_mesh(vc.pl_lines, "grid")
-end
-
---- Records the draw of the surface of the ground with the direction it faces in the place
---- of its colour. 02-12-2026
-local function draw_ground_normals(cam, aspect)
-    cam:write_mvp(vc.push_data:data(), aspect, 0, 0, 0, 1, 1, 1)
-    draw_mesh(vc.pl_tris, "ground_normals")
+local function draw_ground_normals()
+    pieces:draw(vc.cbuff, vc.pl_ground_normals, vc.pl_lay)
 end
 
 --- Draws the pictures that OpenGL's recorded drawing takes from bar-like, in the program
@@ -118,17 +90,17 @@ end
 --- directions. The scene is the ground and nothing else, so the first two pictures take the
 --- same draws. In the program without the layer it draws nothing. 02-12-2026
 --- @param clear  The colour the first two pictures are cleared to, as linear light.
-local function draw_gl_pictures(cam, aspect, clear)
+local function draw_gl_pictures(clear)
     if not vc.gl_scene_begin(vc.cbuff, "scene", clear[1], clear[2], clear[3]) then
         return
     end
-    draw_ground(cam, aspect)
+    draw_ground()
     vc.gl_scene_end(vc.cbuff)
     vc.gl_scene_begin(vc.cbuff, "ground", clear[1], clear[2], clear[3])
-    draw_ground(cam, aspect)
+    draw_ground()
     vc.gl_scene_end(vc.cbuff)
     vc.gl_scene_begin(vc.cbuff, "normals", 0, 0, 0)
-    draw_ground_normals(cam, aspect)
+    draw_ground_normals()
     vc.gl_scene_end(vc.cbuff)
 end
 
@@ -137,7 +109,7 @@ end
 local function refresh_swapchain()
     if swc_stale then
         vc.device_wait_handle(vc.dev)
-        vc.swapchain_rebuild(vc.swc, vc.rp, {vc.pl_lines, vc.pl_tris}, vc.fbs)
+        vc.swapchain_rebuild(vc.swc, vc.rp, {vc.pl_ground, vc.pl_ground_normals}, vc.fbs)
         swc_stale = false
     end
 end
@@ -199,6 +171,8 @@ function render.frame(cam, shot_path)
     end
     render.times.wait = 0
     await_card()
+    --- The pieces are written to the card while it draws nothing. 02-12-2026
+    choose_ground(cam, width, height)
     refresh_swapchain()
     local img = acquire_image()
     if not img then
@@ -210,7 +184,7 @@ function render.frame(cam, shot_path)
     vc.cbuff:set_line_width(1.0)
     --- In the program with the OpenGL layer the scene goes into the pictures that OpenGL's
     --- drawing takes it from. 02-12-2026
-    draw_gl_pictures(cam, width / height, clear)
+    draw_gl_pictures(clear)
     --- What OpenGL recorded goes into pictures of its own, in render passes of their own, so
     --- it is replayed before the render pass of the swapchain begins. 01-12-2026
     local before = vc.time()
@@ -220,7 +194,7 @@ function render.frame(cam, shot_path)
     --- The window shows the picture of OpenGL's window, which holds the scene. Where there is
     --- no such picture, the scene is drawn into the window itself. 01-12-2026
     if not vc.gl_window_draw(vc.cbuff) then
-        draw_ground(cam, width / height)
+        draw_ground()
     end
     vc.cbuff:end_rpass()
     if shot_path then

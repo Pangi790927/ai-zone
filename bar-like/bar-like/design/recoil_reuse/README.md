@@ -69,7 +69,9 @@ place and answering, from our side, the names they need from parts that are not 
 |                              |        | game (10)                        | see below            |
 | Movers                       | 10,533 | units (35), sim (33), map (18)   | followed, on our map |
 | Sight                        | 2,252  | units (4), map (3)               | followed, on our map |
-| Path finders                 | 16,582 | sim (28), movers (25), map (14)  | ours; studied later  |
+| Path finders                 | 10,227 | sim (28), movers (25), map (14)  | QTPFS alone; it      |
+|                              |        |                                  | lives in `recoil/`   |
+|                              |        |                                  | to be changed        |
 | The map                      | 10,475 | OpenGL (21), game (20), effects  | ours                 |
 |                              |        | (15)                             |                      |
 | Lua drawing functions        | 12,662 | OpenGL (10), rendering (10),     | ours, emulated on    |

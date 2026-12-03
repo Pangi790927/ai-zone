@@ -8,12 +8,15 @@
  */
 
 #include "bar_like_map.h"
+#include "bar_like_view.h"
 #include "gl_layer.h"
 
 #include <clocale>
 #include <csignal>
 #include <memory>
 
+#include "Game/Camera/CameraController.h"
+#include "Game/CameraHandler.h"
 #include "Game/Game.h"
 #include "Game/GameSetup.h"
 #include "Game/GlobalUnsynced.h"
@@ -162,6 +165,17 @@ int recoil_set_fog(double start, double end) {
     sky->fogStart = (float)start;
     sky->fogEnd = (float)end;
     sky->SetUpdated();
+    return 0;
+}
+
+int recoil_look_at(double x, double z) {
+    if (!app || game == nullptr || !game->IsDoneLoading() || camHandler == nullptr)
+        return -1;
+    /* These are what Spring.SetCameraTarget does for a place and no time on the way.
+    02-12-2026 */
+    const float3 place((float)x, bar_like_view_height((float)x, (float)z), (float)z);
+    camHandler->GetCurrentController().SetPos(place);
+    camHandler->CameraTransition(0.0f);
     return 0;
 }
 

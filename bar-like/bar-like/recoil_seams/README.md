@@ -36,9 +36,13 @@ ours and follow the rules of this repository.
 |                            | library of Recoil's build is made of. The makefile runs it after   |
 |                            | Recoil's build, whose own last step, the linking of Recoil's own   |
 |                            | program, always fails for want of a Lua.                           |
-| `bar_like_map.h`           | It declares the two functions through which the copy of Recoil's   |
-|                            | `ReadMap.cpp` reaches the map of bar-like; they are written in     |
-|                            | `../src/recoil/`.                                                  |
+| `bar_like_map.h`           | It declares the three functions through which the copy of Recoil's |
+|                            | `ReadMap.cpp` and the bridge reach the map that bar-like gave      |
+|                            | Recoil; they are written in `../src/recoil/`.                      |
+| `bar_like_view.h`          | It declares what the copies of Recoil's cameras ask about the      |
+|                            | ground the player sees: its height, its facing and where a line of |
+|                            | sight meets it, inside Recoil's rectangle and beyond. It also      |
+|                            | holds the greatest height of the eye, 240,000 world units.         |
 | `drop_stale.sh`            | It removes the object files that were compiled before a copy in    |
 |                            | `../recoil` was added or edited, from Recoil's build and from the  |
 |                            | object files of ours that read Recoil's headers. No build learns   |
@@ -54,6 +58,12 @@ ours and follow the rules of this repository.
 |                            | header beside it without a directory is given the header in the    |
 |                            | clone, and the copy of that header is then safe only when that     |
 |                            | file is copied too.                                                |
+| `path_finders.cmake`       | Recoil's build reads it while it is configured. It takes out of    |
+|                            | the build the source files of every path finder of Recoil that     |
+|                            | `../recoil/Sim/Path/` holds no directory of, and the drawer of     |
+|                            | each, so that they are neither compiled nor linked. A path finder  |
+|                            | is a directory of Recoil's `rts/Sim/Path/`, and its drawer is the  |
+|                            | file of `rts/Rendering/` that carries the name of that directory.  |
 | `link_args.sh`,            | They print the object files and the libraries of Recoil's build    |
 | `link_args.awk`            | that the program of bar-like is linked with: everything Recoil's   |
 |                            | own engine without a window would link, without Recoil's main, its |

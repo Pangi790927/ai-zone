@@ -84,21 +84,23 @@ end
 --- 02-12-2026
 function view.pixel_of(game, x, z)
     local width, height = game.input.window_size()
-    local at = game.world.camera():project(x, ground.LEVEL, z, width, height)
+    local at = game.world.camera():project(x, ground.height(game, x, z), z, width, height)
     return at[1], at[2]
 end
 
 --- zoom turns the wheel, with the mouse over a place of the ground, until the camera is
---- below or above a height over the ground, and lets it come to rest. 02-12-2026
+--- below or above a height over the ground of that place, and lets it come to rest.
+--- 02-12-2026
 --- @param script  The scripted devices of the test.
 --- @param x, z    The place the mouse rests over, in world units.
 --- @param notch   1 to bring the camera down and -1 to take it up.
 --- @param level   The height over the ground, in world units.
 function view.zoom(game, script, x, z, notch, level)
     local cam = game.world.camera()
+    local under = ground.height(game, x, z)
     script.inside = true
     for _ = 1, 60 do
-        if (cam.y - ground.LEVEL - level) * notch < 0 then
+        if (cam.y - under - level) * notch < 0 then
             break
         end
         script.mouse = {view.pixel_of(game, x, z)}
@@ -107,14 +109,14 @@ function view.zoom(game, script, x, z, notch, level)
     end
     ground.wait_for_camera(game)
     print(string.format("view: the eye stands %.0f world units above the ground",
-            cam.y - ground.LEVEL))
+            cam.y - under))
 end
 
 --- look brings a place of the ground to a place of the window with the arrow keys, takes
 --- the mouse out of the window, so that it points at nothing, lets the picture settle and
---- saves the frame. Recoil keeps its camera over the map, so a place at an edge of the map
---- may stop short of where it is wanted; the checks ask the camera where things are drawn.
---- 02-12-2026
+--- saves the frame. The place comes to within 40 pixels of where it is wanted, also at an
+--- edge of the rectangle Recoil plays on and beyond it; the checks ask the camera where
+--- things are drawn. 02-12-2026
 --- @param x, z  The place, in world units.
 --- @param aim   The place of the window, as {x, y}.
 --- @param name  The name the frame is saved under, as for view.shot.
